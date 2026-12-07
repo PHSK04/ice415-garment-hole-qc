@@ -178,7 +178,7 @@ def build(R):
     # ---------------- title + abstract ----------------
     h = f'''
 <h1>Finding Small Holes in New Garments with Classical Image Processing</h1>
-<div class="meta">ICE 415 Introduction to Image Processing · term project report · Team <span class="ph">[__]</span> ·
+<div class="meta">ICE 415 Introduction to Image Processing · term project report · Team 9 ·
 Phongsagon Sartkeaw (66080502229), Sheewarat Phayakkhanet (66080502255) · <span class="ph">[Department]</span>, KMUTT ·
 code and website: <a href="https://phsk04.github.io/ice415-garment-hole-qc/">phsk04.github.io/ice415-garment-hole-qc</a>
 · live demo: <a href="https://phsk04.github.io/ice415-garment-hole-qc/demo/">…/demo</a></div>
