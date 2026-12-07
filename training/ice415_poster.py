@@ -236,7 +236,7 @@ def build(R):
            '<div class="title">Finding Small Holes in New Garments with Classical DIP</div>'
            '<div class="ttl-th">ตรวจหารูเล็กบนเสื้อผ้าใหม่ ด้วยการประมวลผลภาพแบบดั้งเดิม (deep learning เป็นแค่ baseline)</div>'
            '<div class="team"><b>Team 9</b>  ·  Phongsagon Sartkeaw (66080502229)  ·  '
-           'Sheewarat Phayakkhanet (66080502255)  ·  <span class="ph-hl">[Department]</span>, '
+           'Sheewarat Phayakkhanet (66080502255)  ·  Department of Electronic and Telecommunication Engineering, '
            'King Mongkut’s University of Technology Thonburi</div></div>')
 
     p1 = panel(1, f'''

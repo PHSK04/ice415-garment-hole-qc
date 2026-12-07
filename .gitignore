@@ -20,6 +20,12 @@
 !/poster/poster_v2_A1.pdf
 !/poster/figs_v2/
 
+# slides for the 6-minute talk (the deck source and the Thai Q&A notes stay local)
+!/presentation/
+/presentation/*
+!/presentation/ICE415_Team9_presentation.pdf
+!/presentation/ICE415_Team9_presentation.pptx
+
 # in-browser detector (also deployed at docs/demo/)
 !/web/
 /web/README_web_th.md

@@ -45,6 +45,8 @@ def copy_assets():
     for src, dst in [(ROOT / "poster" / "poster_v2_A0.pdf", "files/ICE415_poster_A0.pdf"),
                      (ROOT / "poster" / "poster_v2_A1.pdf", "files/ICE415_poster_A1.pdf"),
                      (ROOT / "report" / "ICE415_report.pdf", "files/ICE415_report.pdf"),
+                     (ROOT / "presentation" / "ICE415_Team9_presentation.pdf", "files/ICE415_presentation.pdf"),
+                     (ROOT / "presentation" / "ICE415_Team9_presentation.pptx", "files/ICE415_presentation.pptx"),
                      (ROOT / "notebooks" / "dip_pipeline_demo.ipynb", "files/dip_pipeline_demo.ipynb")]:
         shutil.copy(src, DOCS / dst)
     im = cv2.imread(str(ROOT / "poster" / "poster_v2_A1_preview.png"))
@@ -220,6 +222,8 @@ def build(rows):
 <a class="btn primary" href="demo/">Live demo (runs in your browser)</a>
 <a class="btn" href="files/ICE415_poster_A1.pdf">Poster A1 (PDF)</a>
 <a class="btn" href="files/ICE415_poster_A0.pdf">Poster A0 (PDF)</a>
+<a class="btn" href="files/ICE415_presentation.pdf">Slides, 6-minute talk (PDF)</a>
+<a class="btn" href="files/ICE415_presentation.pptx">Slides (PowerPoint)</a>
 <a class="btn" href="{REPO}">Code (GitHub)</a>
 <a class="btn" href="{REPO}/blob/main/notebooks/dip_pipeline_demo.ipynb">Notebook</a>
 <a class="btn" href="{DATA_ZIP}">Dataset + ground truth</a>
@@ -350,6 +354,7 @@ Details: <a href="{REPO}#readme">README</a>.</p>
 <h2>Handbook checklist</h2>
 <div class="scroll"><table class="check">
 <tr><th>Requirement</th><th>Where</th></tr>
+<tr><td>Deliverables</td><td>code + README + dataset link (GitHub), 6-page report (PDF), slides for the 6-minute talk (PDF, PowerPoint), poster A1/A0</td></tr>
 <tr><td>1 · measurable answer</td><td>hole boxes by the dataset author; PASS/FAIL per photo (report §2)</td></tr>
 <tr><td>2 · ≥ 40 images, cited</td><td>336 photos, 79 garments, CC BY 4.0, cited [8] (report §2)</td></tr>
 <tr><td>3 · ≥ 3 course techniques</td><td>colour spaces, Otsu, Fourier filtering, morphology, connected components and moments, Canny (report §3)</td></tr>

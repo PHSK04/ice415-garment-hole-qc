@@ -479,7 +479,7 @@ function check(){ // วัดว่าช่องไหนล้น: เขี
     <h1>Catching Holes Before a Garment Leaves the Factory</h1>
     <div class="sub">Whole-garment hole detection for final QC: a garment-level, leak-free benchmark of YOLO detectors against a classical DIP pipeline</div>
     <div class="thai">ตรวจหารูบนเสื้อทั้งตัวเพื่อคัดเสื้อก่อนออกจากโรงงาน · ทดสอบบนเสื้อ ⟦n_test_g⟧ ตัวที่โมเดลไม่เคยเห็น</div>
-    <div class="team">Team 9 · Phongsagon Sartkeaw (66080502229) · Sheewarat Phayakkhanet (66080502255) · Department of <span class="fill">…</span>, King Mongkut’s University of Technology Thonburi · Advisor <span class="fill">…</span></div>
+    <div class="team">Team 9 · Phongsagon Sartkeaw (66080502229) · Sheewarat Phayakkhanet (66080502255) · Department of Electronic and Telecommunication Engineering, King Mongkut’s University of Technology Thonburi · Advisor: Somchai Arunrungrusmi</div>
   </div>
   <div class="kpis">
     <div class="lab">Headline result · ⟦prim⟧ on ⟦n_test⟧ held-out photos of ⟦n_test_g⟧ garments</div>
