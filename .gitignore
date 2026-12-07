@@ -1,0 +1,55 @@
+# Publish only the ICE 415 submission. Everything not listed below stays local (old work, models, secrets, raw data).
+/*
+!/.gitignore
+!/README.md
+
+# website (GitHub Pages serves /docs)
+!/docs/
+
+# report and poster: PDFs only (the HTML sources hold local file paths; the scripts rebuild them)
+!/report/
+/report/*
+!/report/ICE415_report.pdf
+!/poster/
+/poster/*
+!/poster/ice415/
+/poster/ice415/*.html
+/poster/ice415/poster_preview.png
+
+!/notebooks/
+
+# code
+!/training/
+/training/*
+!/training/requirements.txt
+!/training/dip_qc.py
+!/training/qc_eval.py
+!/training/qc_train.py
+!/training/qc_tiles.py
+!/training/qc_group.py
+!/training/qc_make_dataset.py
+!/training/qc_dip_baseline.py
+!/training/qc_deep.py
+!/training/ice415_results.py
+!/training/ice415_extra_figs.py
+!/training/ice415_poster.py
+!/training/ice415_report.py
+!/training/ice415_site.py
+
+# saved predictions and metrics (small); the dataset itself is a release download
+!/training/work/
+/training/work/*
+!/training/work/qc/
+/training/work/qc/*
+!/training/work/qc/eval/
+!/training/work/qc/groups.json
+!/training/work/qc/split.md
+
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+*.pt
+.roboflow_key
+.env
+
+!/training/work/qc/split.json
