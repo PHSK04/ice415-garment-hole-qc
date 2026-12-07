@@ -94,13 +94,13 @@ footer { margin-top:48px; padding:26px 0 40px; border-top:1px solid var(--line);
 <p class="th">ตรวจหารูเล็กบนเสื้อผ้าใหม่ ด้วยการประมวลผลภาพแบบดั้งเดิม (deep learning เป็นแค่ baseline)</p>
 <div class="team"><b>Phongsagon Sartkeaw</b> (66080502229) · <b>Sheewarat Phayakkhanet</b> (66080502255)</div>
 <div class="btns">
-<a class="btn primary" href="files/ICE415_report.pdf">Report (6 pages, PDF)</a>
-<a class="btn primary" href="demo/">Live demo (runs in your browser)</a>
-<a class="btn" href="files/ICE415_poster_A1.pdf">Poster A1 (PDF)</a>
-<a class="btn" href="files/ICE415_poster_A0.pdf">Poster A0 (PDF)</a>
-<a class="btn" href="https://github.com/PHSK04/ice415-garment-hole-qc">Code (GitHub)</a>
-<a class="btn" href="https://github.com/PHSK04/ice415-garment-hole-qc/blob/main/notebooks/dip_pipeline_demo.ipynb">Notebook</a>
-<a class="btn" href="https://github.com/PHSK04/ice415-garment-hole-qc/releases/latest">Dataset + ground truth</a>
+<a target="_blank" rel="noopener" class="btn primary" href="files/ICE415_report.pdf">Report (6 pages, PDF)</a>
+<a target="_blank" rel="noopener" class="btn primary" href="demo/">Live demo (runs in your browser)</a>
+<a target="_blank" rel="noopener" class="btn" href="files/ICE415_poster_A1.pdf">Poster A1 (PDF)</a>
+<a target="_blank" rel="noopener" class="btn" href="files/ICE415_poster_A0.pdf">Poster A0 (PDF)</a>
+<a target="_blank" rel="noopener" class="btn" href="https://github.com/PHSK04/ice415-garment-hole-qc">Code (GitHub)</a>
+<a target="_blank" rel="noopener" class="btn" href="https://github.com/PHSK04/ice415-garment-hole-qc/blob/main/notebooks/dip_pipeline_demo.ipynb">Notebook</a>
+<a target="_blank" rel="noopener" class="btn" href="https://github.com/PHSK04/ice415-garment-hole-qc/releases/latest">Dataset + ground truth</a>
 </div></div></header>
 <nav><div class="wrap"><a href="#summary">Summary</a><a href="#poster">Poster</a><a href="#demo">Live demo</a><a href="#data">Data</a><a href="#method">Method</a>
 <a href="#results">Results</a><a href="#failures">Failures</a><a href="#browse">All test photos</a><a href="#run">Run it</a><a href="#checklist">Handbook checklist</a></div></nav>
@@ -127,13 +127,13 @@ hole to the stage that lost it: the gates lost 42 of 71.</div>
 
 <section id="poster">
 <h2>Poster <small>A1 portrait</small></h2>
-<a href="files/ICE415_poster_A1.pdf"><img loading="lazy" src="img/poster.jpg" alt="ICE 415 poster" style="border:1px solid var(--line);border-radius:6px"></a>
-<p class="cap">Click for the A1 PDF. The same poster is also available at <a href="files/ICE415_poster_A0.pdf">A0</a>.</p>
+<a target="_blank" rel="noopener" href="files/ICE415_poster_A1.pdf"><img loading="lazy" src="img/poster.jpg" alt="ICE 415 poster" style="border:1px solid var(--line);border-radius:6px"></a>
+<p class="cap">Click for the A1 PDF. The same poster is also available at <a target="_blank" rel="noopener" href="files/ICE415_poster_A0.pdf">A0</a>.</p>
 </section>
 
 <section id="demo">
 <h2>Live demo <small>runs in your browser</small></h2>
-<p><a class="btn primary" href="demo/">Open the detector</a></p>
+<p><a target="_blank" rel="noopener" class="btn primary" href="demo/">Open the detector</a></p>
 <p>Drop in a photo of fabric and the page draws a box on each hole, tear or loose thread. The model (YOLO11n exported to ONNX, 11 MB)
 runs on your own computer with ONNX Runtime Web: the photo is not uploaded anywhere. This is the detector from our close-up round
 (poster panel 7), trained on close-up fabric photos, so it works best on close-ups of the cloth.</p>
@@ -221,7 +221,7 @@ python training/dip_qc.py final       # run once on VAL and TEST
 python training/ice415_results.py     # all numbers and figures
 jupyter notebook notebooks/dip_pipeline_demo.ipynb</code></pre>
 <p>The notebook runs every stage on test photos and re-computes the test numbers above (TPR 57%, FRR 38%, AUROC 0.62).
-Details: <a href="https://github.com/PHSK04/ice415-garment-hole-qc#readme">README</a>.</p>
+Details: <a target="_blank" rel="noopener" href="https://github.com/PHSK04/ice415-garment-hole-qc#readme">README</a>.</p>
 </section>
 
 <section id="checklist">

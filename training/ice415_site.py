@@ -7,6 +7,7 @@ Every number comes from poster/ice415/results.json and extra.json, the same file
 """
 import json
 import pickle
+import re
 import shutil
 import sys
 from html import escape
@@ -386,11 +387,16 @@ draw("all");
 </body></html>'''
 
 
+def new_tabs(page):
+    """every link that leaves the page (PDFs, demo, GitHub) opens in a new tab; #section links stay in this tab"""
+    return re.sub(r'<a (?![^>]*\btarget=)([^>]*\bhref="(?!#)[^"]*")', r'<a target="_blank" rel="noopener" \1', page)
+
+
 def main():
     DOCS.mkdir(exist_ok=True)
     copy_assets()
     rows = gallery()
-    (DOCS / "index.html").write_text(build(rows))
+    (DOCS / "index.html").write_text(new_tabs(build(rows)))
     (DOCS / ".nojekyll").write_text("")
     size = sum(f.stat().st_size for f in DOCS.rglob("*") if f.is_file())
     print(f"docs/ written: {len(rows)} test photos, {size / 1e6:.1f} MB")
