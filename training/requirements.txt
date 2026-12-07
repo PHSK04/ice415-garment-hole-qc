@@ -1,0 +1,12 @@
+# our DIP pipeline (training/dip_qc.py) and the evaluation need only these
+numpy>=2.0
+opencv-python>=4.9
+matplotlib>=3.8
+# deep-learning baselines (YOLO) and AP computation in qc_eval.py
+ultralytics>=8.3
+# old web demo / dataset download
+roboflow
+onnx
+onnxslim
+pyyaml
+onnxruntime
