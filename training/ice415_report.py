@@ -13,6 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ice415_results as IR  # noqa: E402
 import ice415_poster as PO  # noqa: E402
@@ -68,6 +70,14 @@ tr:nth-child(even) td { background:#F6F7F8; }
 tr.ours td { background:#FDF1E1; font-weight:700; }
 td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .ci { color:#6B7280; font-weight:400; font-size:7.8pt; }
+td.h { border:0.25mm solid #fff; }
+td.h .ci { color:#1F2430; }
+td.sel { box-shadow:inset 0 0 0 0.35mm #1F2430; font-weight:700; }
+tr.ours td:first-child { box-shadow:inset 0.9mm 0 0 #E8962E; }
+.lg { display:inline-block; width:12mm; height:2.1mm; margin:0 0.8mm; vertical-align:-0.25mm; border-radius:0.4mm; }
+table.pst td.h { font-size:8pt; padding:0.55mm 1mm; }
+table.pst td:first-child, table.pst th { white-space:nowrap; }
+.lgw { white-space:nowrap; }
 .cap { font-size:8.4pt; color:#4B5260; line-height:1.22; margin:0.8mm 0 2mm; text-align:left; }
 .cap b { color:#1F2430; }
 figure { margin:1mm 0 0; break-inside:avoid; }
@@ -107,6 +117,45 @@ def f2(v):
     return f"{v:.2f}"
 
 
+# ---------- shaded table cells (heat-map tables) ----------
+# One hue per job, light -> darker = more: teal = good (rates, F1, AUROC, d'), red = errors (FN, FP).  Mixed in OKLab so equal
+# steps look equal.  The dark ends stop at mid-tone so the normal dark text keeps >= 5.9:1 contrast on every shade (checked).
+SHADE = {"good": ("#EFF9F8", "#5FAFA8"), "bad": ("#FFF3EF", "#ED826A")}
+_M1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566],
+                [0.0883024619, 0.2817188376, 0.6299787005]])
+_M2 = np.array([[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099],
+                [0.0259040371, 0.7827717662, -0.8086757660]])
+
+
+def _oklab(h):
+    c = np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return _M2 @ np.cbrt(_M1 @ c)
+
+
+def _hex(lab):
+    c = np.linalg.inv(_M1) @ (np.linalg.inv(_M2) @ lab) ** 3
+    c = np.where(c <= 0.0031308, 12.92 * c, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - 0.055)
+    return "#" + "".join(f"{int(round(v * 255)):02X}" for v in np.clip(c, 0, 1))
+
+
+def shade(v, lo=0.0, hi=1.0, ramp="good"):
+    """background of a table cell: v on [lo, hi] -> light .. dark of the ramp (clipped)."""
+    a, b = (_oklab(c) for c in SHADE[ramp])
+    x = min(1.0, max(0.0, (v - lo) / (hi - lo)))
+    return f"background:{_hex(a + (b - a) * x)}"
+
+
+def hc(v, lo=0.0, hi=1.0, ramp="good", text=None, extra=""):
+    """a shaded numeric <td>"""
+    return f'<td class="n h{extra}" style="{shade(v, lo, hi, ramp)}">{text}</td>'
+
+
+def legend(ramp="good", lo="", hi=""):
+    a, b = SHADE[ramp]
+    return f'<span class="lgw">{lo}<span class="lg" style="background:linear-gradient(90deg in oklab, {a}, {b})"></span>{hi}</span>'
+
+
 def pct(v):
     return f"{100 * v:.0f}%"
 
@@ -131,7 +180,8 @@ def build(R):
 <h1>Finding Small Holes in New Garments with Classical Image Processing</h1>
 <div class="meta">ICE 415 Introduction to Image Processing · term project report · Team <span class="ph">[__]</span> ·
 Phongsagon Sartkeaw (66080502229), Sheewarat Phayakkhanet (66080502255) · <span class="ph">[Department]</span>, KMUTT ·
-code and website: <a href="https://phsk04.github.io/ice415-garment-hole-qc/">phsk04.github.io/ice415-garment-hole-qc</a></div>
+code and website: <a href="https://phsk04.github.io/ice415-garment-hole-qc/">phsk04.github.io/ice415-garment-hole-qc</a>
+· live demo: <a href="https://phsk04.github.io/ice415-garment-hole-qc/demo/">…/demo</a></div>
 <div class="abs"><p><b>Summary.</b> From one photo of a whole new garment, our pipeline decides PASS or FAIL and boxes each hole. It uses
 no learning: a garment mask, a log-domain band-pass done in the Fourier domain, a black top-hat, a threshold, connected
 components and four shape and colour gates. All nine parameters and the decision threshold were chosen on 13 validation
@@ -296,9 +346,10 @@ train photos (seed 0), τ from val. All four methods see the same 1280-px photos
     trs = ""
     for n, lab in rows:
         r = res[n]; cl = ' class="ours"' if n == "OURS" else ""
-        trs += (f'<tr{cl}><td>{lab}</td><td class="n">{pct(r["TPR"])} {cis(n, "TPR")}</td><td class="n">{pct(r["FRR"])} {cis(n, "FRR")}</td>'
-                f'<td class="n">{f2(r["AUROC"])} {cis(n, "AUROC", f2)}</td><td class="n">{f2(r["P"])}</td><td class="n">{f2(r["R"])}</td>'
-                f'<td class="n">{f2(r["F1"])} {cis(n, "F1", f2)}</td><td class="n">{f2(R["f1_val"][n])}</td></tr>')
+        trs += (f'<tr{cl}><td>{lab}</td>' + hc(r["TPR"], text=f'{pct(r["TPR"])} {cis(n, "TPR")}')
+                + hc(1 - r["FRR"], text=f'{pct(r["FRR"])} {cis(n, "FRR")}') + hc(r["AUROC"], 0.5, 1, text=f'{f2(r["AUROC"])} {cis(n, "AUROC", f2)}')
+                + hc(r["P"], text=f2(r["P"])) + hc(r["R"], text=f2(r["R"])) + hc(r["F1"], text=f'{f2(r["F1"])} {cis(n, "F1", f2)}')
+                + hc(R["f1_val"][n], text=f2(R["f1_val"][n])) + '</tr>')
     curves = R["param_curves"]
     names = dict(sigma="σ (px)", se="top-hat (px)", t="threshold <i>t</i>", amin="min area", amax="max area", elong="min elong.",
                  chroma="max colour", clutter="max edges", grow="box growth")
@@ -306,16 +357,20 @@ train photos (seed 0), τ from val. All four methods see the same 1280-px photos
     prow = ""
     for k in ["sigma", "se", "t", "amin", "amax", "elong", "chroma", "clutter", "grow"]:
         c = curves[k]
-        cells = " · ".join((f"<b>{fmt(k, x)}: {f:.2f}</b>" if abs(f - full["f1_val"]) < 1e-9 and str(x) in (str(P_[k]), str(float(P_[k])))
-                            else f"{fmt(k, x)}: {f:.2f}") for x, f in zip(c["x"], c["f1"]))
-        prow += f'<tr><td>{names[k]}</td><td>{cells}</td><td class="n">{R["param_spread"][k]:.2f}</td></tr>'
+        chosen = lambda x, f: abs(f - full["f1_val"]) < 1e-9 and str(x) in (str(P_[k]), str(float(P_[k])))
+        cells = "".join(hc(f, 0, 0.4, text=f"{fmt(k, x)}: {f:.2f}", extra=" sel" if chosen(x, f) else "") for x, f in zip(c["x"], c["f1"]))
+        cells += "<td></td>" * (4 - len(c["x"]))
+        prow += f'<tr><td>{names[k]}</td>{cells}<td class="n">{R["param_spread"][k]:.2f}</td></tr>'
     pt = R["param_test"]
-    abrows = "".join(f'<tr{" class=ours" if k == "full pipeline" else ""}><td>{k}</td><td class="n">{v["f1_val"]:.2f}</td><td class="n">{v["F1"]:.2f}</td>'
-                     f'<td class="n">{pct(v["TPR"])}</td><td class="n">{pct(v["FRR"])}</td><td class="n">{v["AUROC"]:.2f}</td></tr>' for k, v in ab.items())
+    abrows = "".join(f'<tr{" class=ours" if k == "full pipeline" else ""}><td>{k}</td>' + hc(v["f1_val"], text=f2(v["f1_val"])) + hc(v["F1"], text=f2(v["F1"]))
+                     + hc(v["TPR"], text=pct(v["TPR"])) + hc(1 - v["FRR"], text=pct(v["FRR"])) + hc(v["AUROC"], 0.5, 1, text=f2(v["AUROC"])) + '</tr>'
+                     for k, v in ab.items())
     short = dict(OURS="Ours", E2="YOLO11n", E1="YOLOv8n", DIP="First DIP")
-    bgrows = "".join(f'<tr{" class=ours" if n == "OURS" else ""}><td>{short[n]}</td><td class="n">{f2(bg[n]["green"]["F1"])}</td><td class="n">{pct(bg[n]["green"]["FRR"])}</td>'
-                     f'<td class="n">{f2(bg[n]["mannequin"]["F1"])}</td><td class="n">{pct(bg[n]["mannequin"]["FRR"])}</td>'
-                     + "".join(f'<td class="n">{b["found"]}/{b["n"]}</td>' for b in sr[n]) + '</tr>' for n in ["OURS", "E2", "E1", "DIP"])
+    cf = EXTRA["confusion"]
+    cmx = lambda n, k: cf[n][k] / (cf[n]["TP"] + cf[n]["FN"] if k in ("TP", "FN") else cf[n]["FP"] + cf[n]["TN"])   # share of its class
+    bgrows = "".join(f'<tr{" class=ours" if n == "OURS" else ""}><td>{short[n]}</td>'
+                     + "".join(hc(bg[n][s]["F1"], text=f2(bg[n][s]["F1"])) + hc(1 - bg[n][s]["FRR"], text=pct(bg[n][s]["FRR"])) for s in ["green", "mannequin"])
+                     + "".join(hc(b["found"] / b["n"], text=f'{b["found"]}/{b["n"]}') for b in sr[n]) + '</tr>' for n in ["OURS", "E2", "E1", "DIP"])
     h += f'''
 <h2>4 · Results <span class="len">1.5 pages</span></h2>
 <p><b>Metrics.</b> The QC decision is per garment photo: <b>TPR</b> = holed photos flagged, <b>FRR</b> = good photos rejected, both at the τ chosen
@@ -351,7 +406,8 @@ with the largest IoU ≥ 0.5 (TP); the rest are FP; labels left over are FN.</di
 <th class="n">Hole F1</th><th class="n">val F1</th></tr>
 {trs}
 </table>
-<p class="cap"><b>Table 4.</b> Test results, 95 % CI in brackets. P, R, F1: hole boxes. The last column is the val F1 each method was tuned on.</p>
+<p class="cap"><b>Table 4.</b> Test results, 95 % CI in brackets. P, R, F1: hole boxes. The last column is the val F1 each method was tuned on.
+<b>Shading (Tables 4–8):</b> {legend("good", "worse", "better")}, fixed scale: rates, F1 0 → 1; FRR reversed; AUROC 0.5 → 1; <i>d</i>′ 0 → 3.</p>
 <div class="two">
 <div>
 <p><b>Against the deep-learning baselines</b> our pipeline is worse on every measure. Paired differences, ours − YOLO11n: AUROC
@@ -368,9 +424,10 @@ over (Section 5). We report the drop rather than re-tune: re-tuning after seeing
 <div>
 <table>
 <tr><th>Method (test photos at τ)</th><th class="n">TP</th><th class="n">FN</th><th class="n">FP</th><th class="n">TN</th><th class="n"><i>d</i>′</th></tr>
-{"".join(f'<tr{" class=ours" if n == "OURS" else ""}><td>{R["names"][n]}</td>' + "".join(f'<td class="n">{EXTRA["confusion"][n][k]}</td>' for k in ["TP", "FN", "FP", "TN"]) + f'<td class="n">{EXTRA["dprime_detail"][n]["d"]:.2f}</td></tr>' for n in ["OURS", "E2", "E1", "DIP"])}
+{"".join(f'<tr{" class=ours" if n == "OURS" else ""}><td>{R["names"][n]}</td>' + "".join(hc(cmx(n, k), ramp=rp, text=EXTRA["confusion"][n][k]) for k, rp in [("TP", "good"), ("FN", "bad"), ("FP", "bad"), ("TN", "good")]) + hc(EXTRA["dprime_detail"][n]["d"], 0, 3, text=f'{EXTRA["dprime_detail"][n]["d"]:.2f}') + '</tr>' for n in ["OURS", "E2", "E1", "DIP"])}
 </table>
 <p class="cap"><b>Table 5.</b> Confusion counts per photo (40 holed, 29 good) and the separation <i>d</i>′ of the garment scores (Box 1).
+Shade = share of the class: {legend("good", "correct ")}, {legend("bad", "wrong ")}.
 Ours: μ<sub>+</sub> = {EXTRA["dprime_detail"]["OURS"]["mu_pos"]:.2f}, μ<sub>−</sub> = {EXTRA["dprime_detail"]["OURS"]["mu_neg"]:.2f}, σ ≈ {EXTRA["dprime_detail"]["OURS"]["sd_pos"]:.2f}:
 the two classes overlap almost completely.</p>
 </div>
@@ -378,18 +435,18 @@ the two classes overlap almost completely.</p>
 <figure><img src="{fig('roc_pr.svg')}" style="width:100%">
 <p class="cap"><b>Figure 4.</b> Left: ROC of the garment score on test (each step is one photo). Middle: precision–recall of the hole boxes over all
 scores. Right: our garment scores; bars = counts, curves = fitted normals (Box 1). Holed and good overlap (<i>d</i>′ = {EXTRA["d_ours"]:.2f}), hence AUROC {f2(o["AUROC"])}.</p></figure>
-<figure><img src="{fig('sweep.svg')}" style="width:100%">
+<figure><img src="{fig('sweep.svg')}" style="width:92%;margin:0 auto">
 <p class="cap"><b>Figure 5.</b> Left, middle: our method as τ moves; the line is τ = {tau:.2f}, chosen on val. The best τ on test ({EXTRA["tau_test_best"]:.2f})
 would give F1 {EXTRA["f1_test_max"]:.2f}, about the same as {f2(o["F1"])}: the drop from val is not a threshold problem. Right: YOLO11n's scores for contrast
 (<i>d</i>′ = {EXTRA["d_yolo"]:.2f}).</p></figure>
 <h3>Parameter study</h3>
 <div class="two">
 <div>
-<table>
-<tr><th>Parameter</th><th>val hole F1 at each value (others at the chosen setting)</th><th class="n">spread</th></tr>
+<table class="pst">
+<tr><th>Parameter</th><th colspan="4">value: val hole F1 (rest at chosen)</th><th class="n">spread</th></tr>
 {prow}
 </table>
-<p class="cap"><b>Table 6.</b> One parameter changed at a time (val); bold = chosen; spread = max − min.</p>
+<p class="cap"><b>Table 6.</b> One parameter at a time (val); shade = val F1 {legend("good", "0 ", " 0.4")}; outlined = chosen.</p>
 </div>
 <figure><img src="{fig('param.svg')}" style="width:100%">
 <p class="cap"><b>Figure 6.</b> Top-hat size: val chose 21 px; hollow = test, computed afterwards (F1 {pt["f1"][0]:.2f} / {pt["f1"][1]:.2f} / {pt["f1"][2]:.2f}).</p></figure>

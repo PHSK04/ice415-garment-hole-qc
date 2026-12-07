@@ -40,11 +40,13 @@ def f2(v):
 def copy_assets():
     for d in ["files", "img", "img/test"]:
         (DOCS / d).mkdir(parents=True, exist_ok=True)
-    for src, dst in [(PO / "poster_A0.pdf", "files/ICE415_poster_A0.pdf"), (PO / "poster_A1.pdf", "files/ICE415_poster_A1.pdf"),
+    # the team's final poster is poster_v2 (training/qc_poster_v2.py, rendered at A1 and at A0)
+    for src, dst in [(ROOT / "poster" / "poster_v2_A0.pdf", "files/ICE415_poster_A0.pdf"),
+                     (ROOT / "poster" / "poster_v2_A1.pdf", "files/ICE415_poster_A1.pdf"),
                      (ROOT / "report" / "ICE415_report.pdf", "files/ICE415_report.pdf"),
                      (ROOT / "notebooks" / "dip_pipeline_demo.ipynb", "files/dip_pipeline_demo.ipynb")]:
         shutil.copy(src, DOCS / dst)
-    im = cv2.imread(str(PO / "poster_preview.png"))
+    im = cv2.imread(str(ROOT / "poster" / "poster_v2_A1_preview.png"))
     cv2.imwrite(str(DOCS / "img" / "poster.jpg"), cv2.resize(im, (1400, round(im.shape[0] * 1400 / im.shape[1])), interpolation=cv2.INTER_AREA),
                 [cv2.IMWRITE_JPEG_QUALITY, 86])
     names = ["compare.svg", "roc_pr.svg", "sweep.svg", "param.svg", "trace.svg", "data_hist.svg", "hero.jpg"]
@@ -54,6 +56,10 @@ def copy_assets():
     names += [f"fail_{k}.jpg" for k in range(6)]
     for n in names:
         shutil.copy(FIG / n, DOCS / "img" / n)
+    # live demo: the in-browser detector from web/ (ONNX Runtime Web; loads best.onnx + model.json from its own folder)
+    (DOCS / "demo").mkdir(exist_ok=True)
+    for n in ["index.html", "best.onnx", "model.json"]:
+        shutil.copy(ROOT / "web" / n, DOCS / "demo" / n)
 
 
 def gallery():
@@ -210,13 +216,14 @@ def build(rows):
 <div class="team">{team}</div>
 <div class="btns">
 <a class="btn primary" href="files/ICE415_report.pdf">Report (6 pages, PDF)</a>
+<a class="btn primary" href="demo/">Live demo (runs in your browser)</a>
+<a class="btn" href="files/ICE415_poster_A1.pdf">Poster A1 (PDF)</a>
 <a class="btn" href="files/ICE415_poster_A0.pdf">Poster A0 (PDF)</a>
-<a class="btn" href="files/ICE415_poster_A1.pdf">Poster A1 print (PDF)</a>
 <a class="btn" href="{REPO}">Code (GitHub)</a>
 <a class="btn" href="{REPO}/blob/main/notebooks/dip_pipeline_demo.ipynb">Notebook</a>
 <a class="btn" href="{DATA_ZIP}">Dataset + ground truth</a>
 </div></div></header>
-<nav><div class="wrap"><a href="#summary">Summary</a><a href="#poster">Poster</a><a href="#data">Data</a><a href="#method">Method</a>
+<nav><div class="wrap"><a href="#summary">Summary</a><a href="#poster">Poster</a><a href="#demo">Live demo</a><a href="#data">Data</a><a href="#method">Method</a>
 <a href="#results">Results</a><a href="#failures">Failures</a><a href="#browse">All test photos</a><a href="#run">Run it</a><a href="#checklist">Handbook checklist</a></div></nav>
 <main class="wrap">
 
@@ -240,9 +247,17 @@ hole to the stage that lost it: the gates lost {tc["S6 · colour-shift gate"] + 
 </section>
 
 <section id="poster">
-<h2>Poster <small>A0 portrait, course template</small></h2>
-<a href="files/ICE415_poster_A0.pdf"><img loading="lazy" src="img/poster.jpg" alt="ICE 415 poster" style="border:1px solid var(--line);border-radius:6px"></a>
-<p class="cap">Click for the A0 PDF. The A1 file is the same page at 70.7 % for printing.</p>
+<h2>Poster <small>A1 portrait</small></h2>
+<a href="files/ICE415_poster_A1.pdf"><img loading="lazy" src="img/poster.jpg" alt="ICE 415 poster" style="border:1px solid var(--line);border-radius:6px"></a>
+<p class="cap">Click for the A1 PDF. The same poster is also available at <a href="files/ICE415_poster_A0.pdf">A0</a>.</p>
+</section>
+
+<section id="demo">
+<h2>Live demo <small>runs in your browser</small></h2>
+<p><a class="btn primary" href="demo/">Open the detector</a></p>
+<p>Drop in a photo of fabric and the page draws a box on each hole, tear or loose thread. The model (YOLO11n exported to ONNX, 11 MB)
+runs on your own computer with ONNX Runtime Web: the photo is not uploaded anywhere. This is the detector from our close-up round
+(poster panel 7), trained on close-up fabric photos, so it works best on close-ups of the cloth.</p>
 </section>
 
 <section id="data">
@@ -321,7 +336,7 @@ TPR = TP/(TP+FN), FRR = FP/(FP+TN), AUROC = P(S<sub>+</sub> &gt; S<sub>−</sub>
 <pre><code>git clone {REPO}.git && cd ice415-garment-hole-qc
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r training/requirements.txt
-# dataset: unzip the release file into training/work/  (or download v3 from Roboflow, then qc_group.py + qc_make_dataset.py)
+# dataset: unzip the release file in the repository root (or download v3 from Roboflow, then qc_group.py + qc_make_dataset.py)
 python training/dip_qc.py search      # parameter study on VAL
 python training/dip_qc.py final       # run once on VAL and TEST
 python training/ice415_results.py     # all numbers and figures
