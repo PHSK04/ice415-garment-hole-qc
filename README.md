@@ -1,8 +1,9 @@
 # Garment hole QC with classical image processing (ICE 415 term project)
 
 **Website (report, poster, every test result):** <https://phsk04.github.io/ice415-garment-hole-qc/>
+· **Live demo (runs in the browser):** <https://phsk04.github.io/ice415-garment-hole-qc/demo/>
 · **Report:** [report/ICE415_report.pdf](report/ICE415_report.pdf)
-· **Poster:** [A0](poster/ice415/poster_A0.pdf), [A1 print](poster/ice415/poster_A1.pdf)
+· **Poster:** [A1](poster/poster_v2_A1.pdf), [A0](poster/poster_v2_A0.pdf)
 · **Notebook:** [notebooks/dip_pipeline_demo.ipynb](notebooks/dip_pipeline_demo.ipynb)
 · **Dataset + ground truth:** [latest release](https://github.com/PHSK04/ice415-garment-hole-qc/releases/latest)
 
@@ -89,7 +90,9 @@ python training/ice415_results.py      # -> poster/ice415/results.json, poster/i
 | `training/qc_dip_baseline.py` | first DIP attempt (kept as a baseline) |
 | `training/qc_train.py` | YOLO baselines |
 | `notebooks/dip_pipeline_demo.ipynb` | runs S1–S7 on test photos and re-computes the test numbers |
-| `poster/ice415/` | A0 poster, A1 print version, figures (`training/ice415_poster.py` rebuilds them) |
+| `poster/poster_v2_A1.pdf`, `poster_v2_A0.pdf` | the poster (`training/qc_poster_v2.py` rebuilds it from `poster/figs_v2/`) |
+| `poster/ice415/` | figures of the report (`training/ice415_results.py`, `ice415_extra_figs.py`) and an 8-panel template version of the poster (`training/ice415_poster.py`) |
+| `web/` | the in-browser detector (ONNX Runtime Web, model `best.onnx`); deployed as the live demo at `docs/demo/` |
 | `report/ICE415_report.pdf` | 6-page report (`training/ice415_report.py` rebuilds it) |
 | `docs/` | project website, GitHub Pages (`training/ice415_site.py` rebuilds it) |
 | `training/work/qc/eval/` | saved predictions (`preds_*.pkl`), metrics (`results.json`), parameter search (`dip_search.json`) |

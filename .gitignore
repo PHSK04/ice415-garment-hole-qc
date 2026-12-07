@@ -15,6 +15,14 @@
 !/poster/ice415/
 /poster/ice415/*.html
 /poster/ice415/poster_preview.png
+# the team's final poster (training/qc_poster_v2.py) and its figures
+!/poster/poster_v2_A0.pdf
+!/poster/poster_v2_A1.pdf
+!/poster/figs_v2/
+
+# in-browser detector (also deployed at docs/demo/)
+!/web/
+/web/README_web_th.md
 
 !/notebooks/
 
@@ -35,6 +43,8 @@
 !/training/ice415_poster.py
 !/training/ice415_report.py
 !/training/ice415_site.py
+!/training/qc_poster_v2.py
+!/training/qc_figs.py
 
 # saved predictions and metrics (small); the dataset itself is a release download
 !/training/work/

@@ -4,6 +4,8 @@ opencv-python>=4.9
 matplotlib>=3.8
 # deep-learning baselines (YOLO) and AP computation in qc_eval.py
 ultralytics>=8.3
+# notebooks/dip_pipeline_demo.ipynb
+notebook
 # old web demo / dataset download
 roboflow
 onnx

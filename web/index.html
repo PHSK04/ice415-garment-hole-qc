@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ตรวจผ้า · หารู รอยขาด และเส้นด้ายลอย</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<style>
+  :root {
+    --indigo: #22345a;      /* ผ้ายีนส์ */
+    --indigo-deep: #17243f;
+    --chambray: #7d93b8;    /* ยีนส์ฟอก */
+    --cotton: #eef1f6;      /* ผ้าฝ้ายดิบโทนเย็น */
+    --paper: #ffffff;
+    --selvedge: #c23b35;    /* ริมผ้าแดง = รอยขาด */
+    --thread: #e2a72e;
+    --tear: #8a4fc0;      /* ม่วง = รอยขาด */      /* ด้ายเย็บทอง = เส้นด้ายลอย */
+    --ink: #1b2236;
+    --muted: #5d6680;
+    --ok: #2f7a55;
+    --display: "Bai Jamjuree", system-ui, sans-serif;
+    --body: "IBM Plex Sans Thai Looped", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: var(--body); color: var(--ink); line-height: 1.6;
+    background-color: var(--cotton);
+    /* ลายทอผ้าฝ้าย */
+    background-image:
+      repeating-linear-gradient(0deg, rgba(34,52,90,.035) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(90deg, rgba(34,52,90,.035) 0 1px, transparent 1px 4px);
+  }
+  :focus-visible { outline: 3px solid var(--thread); outline-offset: 3px; }
+
+  /* ---------- ส่วนหัว: ผ้ายีนส์ลายสองตะเข็บ + ริมผ้า ---------- */
+  .denim {
+    position: relative; color: var(--cotton);
+    background-color: var(--indigo);
+    background-image:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.055) 0 2px, transparent 2px 5px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,.10) 0 1px, transparent 1px 7px),
+      radial-gradient(ellipse at 20% 0%, rgba(125,147,184,.35), transparent 60%);
+  }
+  .denim-inner {
+    max-width: 1180px; margin: 0 auto; padding: 44px 28px 40px;
+    display: flex; gap: 32px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap;
+  }
+  .denim-inner::before {               /* ตะเข็บด้ายทองรอบผืน */
+    content: ""; position: absolute; inset: 12px 12px 22px;
+    border: 2px dashed var(--thread); border-radius: 6px; opacity: .75; pointer-events: none;
+  }
+  h1 {
+    font-family: var(--display); font-weight: 700; margin: 0;
+    font-size: clamp(36px, 6vw, 64px); line-height: 1.05; letter-spacing: -.01em;
+  }
+  h1 small { display: block; font-size: .42em; font-weight: 500; color: var(--chambray); margin-top: 10px; letter-spacing: 0; }
+  .lede { max-width: 34em; margin: 14px 0 0; color: #c9d3e6; font-size: 15px; }
+  .legend { display: grid; gap: 10px; font-size: 14px; }
+  .legend div { display: flex; align-items: center; gap: 10px; }
+  .chip { width: 30px; height: 14px; border-radius: 2px; }
+  .chip.hole { background: var(--selvedge); }
+  .chip.tear { background: var(--tear); }
+  .chip.thread { background: repeating-linear-gradient(90deg, var(--thread) 0 6px, transparent 6px 9px); height: 4px; }
+  .selvedge {
+    height: 12px;
+    background: linear-gradient(var(--cotton) 0 38%, var(--selvedge) 38% 62%, var(--cotton) 62%);
+    box-shadow: inset 0 1px 0 rgba(0,0,0,.08);
+  }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 28px 64px; }
+  .work { display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: "side stage"; gap: 28px; align-items: start; }
+  .stage { grid-area: stage; min-width: 0; }
+  .work > aside { grid-area: side; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .row b { font-family: var(--display); font-size: 18px; color: var(--indigo); }
+  .scale { display: flex; justify-content: space-between; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: -2px; }
+  select { font: inherit; font-weight: 400; font-size: 14px; padding: 8px 10px; border: 1px solid #cdd4e1; border-radius: 8px; background: #fbfcfe; color: var(--ink); }
+  details.adv { margin: 4px 0 16px; position: relative; z-index: 1; border-top: 1px dashed #c7cfdd; padding-top: 12px; }
+  details.adv summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--indigo); list-style: none; display: flex; justify-content: space-between; }
+  details.adv summary::after { content: "＋"; font-weight: 700; }
+  details.adv[open] summary::after { content: "－"; }
+  details.adv summary::-webkit-details-marker { display: none; }
+  .note { margin: 6px 0 2px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .empty { text-align: center; color: var(--muted); font-size: 14.5px; padding: 28px 12px 8px; }
+
+  /* ---------- ป้ายผ้า (care label) ---------- */
+  .tag {
+    position: relative; background: var(--paper); padding: 34px 22px 22px;
+    border-radius: 4px 4px 14px 14px;
+    box-shadow: 0 1px 0 rgba(27,34,54,.08), 0 10px 24px -14px rgba(23,36,63,.45);
+  }
+  .tag::before {                       /* รูเจาะห้อยป้าย */
+    content: ""; position: absolute; top: 12px; left: 50%; width: 12px; height: 12px; margin-left: -6px;
+    border-radius: 50%; background: var(--cotton); box-shadow: inset 0 1px 2px rgba(0,0,0,.25);
+  }
+  .tag::after {                        /* ตะเข็บด้านใน */
+    content: ""; position: absolute; inset: 6px; border: 1px dashed #c7cfdd; border-radius: 2px 2px 10px 10px; pointer-events: none;
+  }
+  .tag h2 { font-family: var(--display); font-size: 18px; margin: 0 0 4px; }
+  .tag p.hint { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
+  .field { display: grid; gap: 6px; margin-bottom: 16px; font-size: 14px; font-weight: 500; position: relative; z-index: 1; }
+  .field span.sub { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  input[type=text] {
+    font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid #cdd4e1; border-radius: 6px; background: #fbfcfe; color: var(--ink);
+  }
+  input[type=range] { accent-color: var(--indigo); width: 100%; }
+  .file-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+    padding: 10px 14px; border-radius: 8px; background: var(--indigo); color: var(--cotton); font-weight: 600;
+  }
+  .file-btn:hover { background: var(--indigo-deep); }
+  .file-btn input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  #status { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+  #status.ok { color: var(--ok); } #status.err { color: var(--selvedge); }
+  .btn {
+    font: inherit; font-weight: 600; font-size: 14px; cursor: pointer;
+    padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--indigo); background: transparent; color: var(--indigo);
+  }
+  .btn:hover:not(:disabled) { background: var(--indigo); color: var(--cotton); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .tag .btn { width: 100%; position: relative; z-index: 1; }
+
+  /* ---------- พื้นที่วางรูป: ผ้าเย็บด้ายทอง ---------- */
+  #drop {
+    position: relative; min-height: 290px; padding: 40px 28px; border-radius: 14px; cursor: pointer;
+    display: grid; place-content: center; text-align: center; gap: 8px;
+    background-color: #dfe5ef;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(34,52,90,.06) 0 2px, transparent 2px 6px);
+    outline: 2.5px dashed var(--thread); outline-offset: -14px;
+    transition: background-color .2s, outline-color .2s;
+  }
+  #drop:hover, #drop.over { background-color: #d2dbea; outline-color: var(--indigo); }
+  /* หลังมีรูปแล้ว ช่องวางรูปหดเป็นแถบเล็ก ให้ผลตรวจขึ้นมาใกล้ๆ */
+  #drop.compact { min-height: 0; padding: 18px 26px; grid-auto-flow: column; place-content: center start; gap: 16px; text-align: left; outline-offset: -8px; }
+  #drop.compact .needle { width: 38px; height: 38px; margin: 0; }
+  #drop.compact b { font-size: 17px; }
+  #drop .drop-text { display: grid; gap: 4px; }
+  #drop .needle { width: 64px; height: 64px; margin: 0 auto 6px; color: var(--indigo); }
+  #drop b { font-family: var(--display); font-size: 22px; color: var(--indigo); }
+  #drop span { color: var(--muted); font-size: 14px; }
+
+  /* ---------- สรุปผล ---------- */
+  .summary { margin-top: 22px; }
+  .summary-top { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .summary h2 { font-family: var(--display); font-size: 24px; margin: 0; }
+  .stat { display: grid; align-content: start; background: var(--paper); border-radius: 12px; padding: 12px 16px; min-width: 120px;
+          box-shadow: 0 1px 0 rgba(27,34,54,.06), 0 8px 18px -14px rgba(23,36,63,.45); }
+  .stat em { font-style: normal; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .stat em b { color: var(--ink); }
+  .tally { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+  .tally strong { font-family: var(--display); font-size: 30px; line-height: 1.1; color: var(--ink); }
+  .tally .bad strong { color: var(--selvedge); }
+  .tally .ok strong { color: var(--ok); }
+  .tally .hole strong { color: var(--selvedge); }
+  .tally .thread strong { color: #b07d12; }
+  .actions { display: flex; gap: 10px; }
+
+  /* ---------- การ์ดผลลัพธ์: ชิ้นผ้าตัดขอบซิกแซก ---------- */
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px; margin-top: 22px; }
+  .swatch canvas { cursor: zoom-in; }
+  .frame .drop-one {
+    position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
+    background: rgba(23,36,63,.78); color: #fff; font-size: 22px; line-height: 1; display: grid; place-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,.3); transition: background .15s, transform .15s;
+  }
+  .frame .drop-one:hover, .frame .drop-one:focus-visible { background: var(--selvedge); transform: scale(1.08); }
+  .btn.ghost { border-color: #cdd4e1; color: var(--muted); }
+  .btn.ghost:hover { background: #e6eaf2; color: var(--ink); }
+  /* ดูรูปขนาดใหญ่ */
+  dialog#viewer { width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 14px;
+                  background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); }
+  dialog#viewer::backdrop { background: rgba(23,36,63,.72); }
+  .viewer-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 14px 18px; border-bottom: 1px solid #e3e7ef; }
+  .viewer-head b { display: block; word-break: break-all; }
+  .viewer-head span { font-size: 13.5px; color: var(--muted); }
+  .viewer-body { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; padding: 16px 18px 18px; }
+  .viewer-body canvas { width: 100%; max-height: calc(100vh - 160px); object-fit: contain; background: var(--indigo-deep); border-radius: 8px; }
+  .viewer-body .spots { margin: 0; max-height: calc(100vh - 160px); }
+  .swatch {
+    background: var(--paper); padding: 10px 10px 26px;
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
+            mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
+    filter: drop-shadow(0 6px 10px rgba(23,36,63,.12));
+  }
+  .swatch canvas { width: 100%; display: block; border-radius: 4px; background: var(--indigo-deep); }
+  .swatch .meta { padding: 12px 4px 0; }
+  .swatch .name { font-weight: 600; font-size: 14px; word-break: break-all; }
+  .swatch .detail { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+  .spots { margin: 8px 0 0; padding: 8px 10px 8px 12px; list-style: none; max-height: 190px; overflow: auto;
+           background: #f4f6fa; border-radius: 6px; font-size: 13px; color: var(--ink); display: grid; gap: 2px; align-content: start; }
+  .patch {
+    display: inline-block; font-family: var(--display); font-weight: 700; font-size: 13px;
+    padding: 3px 10px; border-radius: 4px; margin-bottom: 6px;
+    outline: 1.5px dashed currentColor; outline-offset: -4px;
+  }
+  .patch.bad { background: #f7dedc; color: var(--selvedge); }
+  .patch.ok { background: #dcefe4; color: var(--ok); }
+  .patch.wait { background: #e6eaf2; color: var(--muted); }
+
+  /* ---------- ความคืบหน้า: แถบลายด้ายทอ ---------- */
+  [hidden] { display: none !important; }
+  .progress { display: block; height: 8px; border-radius: 99px; background: #dfe5ef; overflow: hidden; }
+  .progress i {
+    display: block; height: 100%; width: 0; border-radius: inherit; transition: width .25s;
+    background: repeating-linear-gradient(45deg, var(--indigo) 0 6px, #34507f 6px 12px);
+  }
+  .progress.indet i { width: 35%; animation: slide 1.1s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-110%); } to { transform: translateX(300%); } }
+  #modelBar { margin-top: 2px; }
+  .job {
+    margin-top: 16px; padding: 14px 18px; background: var(--paper); border-radius: 12px;
+    box-shadow: 0 10px 24px -16px rgba(23,36,63,.45);
+  }
+  .job-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 8px; font-size: 14px; }
+  .job-head b { font-family: var(--display); font-size: 22px; color: var(--indigo); }
+  .job .progress { height: 10px; }
+
+  /* วงด้ายหมุนทับรูประหว่างตรวจ */
+  .frame { position: relative; }
+  .busy {
+    position: absolute; inset: 0; border-radius: 4px; display: grid; place-content: center; justify-items: center; gap: 10px;
+    background: rgba(23,36,63,.58); color: #fff; font-weight: 600; font-size: 15px; text-align: center; padding: 12px;
+  }
+  .busy .progress { width: 160px; background: rgba(255,255,255,.25); }
+  .busy .progress i { background: var(--thread); }
+  .spinner {
+    width: 46px; height: 46px; border-radius: 50%; border: 4px dashed var(--thread);
+    box-shadow: inset 0 0 0 7px rgba(226,167,46,.25); animation: spin 1.4s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ตัวเลือกปรับภาพ */
+  .checks { display: grid; gap: 10px; margin: 4px 0 18px; font-size: 14px; position: relative; z-index: 1; }
+  .checks h3 { font-family: var(--display); font-size: 15px; margin: 0; }
+  .checks label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+  .checks input { margin: 5px 0 0; accent-color: var(--indigo); }
+  .checks small { display: block; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .checks hr { border: 0; border-top: 1px dashed #c7cfdd; margin: 2px 0; width: 100%; }
+  .checks label.view { display: grid; gap: 4px; cursor: default; font-weight: 500; }
+  .checks select { font: inherit; font-size: 13.5px; padding: 6px 8px; border: 1px solid #cdd4e1; border-radius: 6px; background: #fbfcfe; color: var(--ink); }
+
+
+  @media (max-width: 860px) {
+    main { padding: 20px 16px 48px; }
+    .work { grid-template-columns: 1fr; grid-template-areas: "stage" "side"; }
+    .work > aside { position: relative; top: 0; max-height: none; }
+    .denim-inner { padding: 30px 22px 28px; }
+    #drop { min-height: 180px; }
+    .stat { min-width: calc(50% - 6px); flex: 1; }
+    .viewer-body { grid-template-columns: 1fr; }
+    .viewer-body .spots { max-height: 220px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .spinner, .progress.indet i { animation-duration: 4s; } }
+</style>
+</head>
+<body>
+<header class="denim">
+  <div class="denim-inner">
+    <div>
+      <h1>ตรวจผ้า<small>หารู รอยขาด และเส้นด้ายลอยจากรูปถ่าย</small></h1>
+      <p class="lede">รูปจะถูกตรวจในเบราว์เซอร์นี้เท่านั้น ไม่ถูกอัปโหลดไปที่ไหน</p>
+    </div>
+    <div class="legend" aria-label="ความหมายของสีกรอบ">
+      <div><i class="chip hole"></i>รู</div>
+      <div><i class="chip tear"></i>รอยขาด</div>
+      <div><i class="chip thread"></i>เส้นด้ายลอย</div>
+    </div>
+  </div>
+</header>
+<div class="selvedge" aria-hidden="true"></div>
+
+<main>
+  <div class="work">
+    <!-- พื้นที่หลัก: วางรูป → ความคืบหน้า → ผลตรวจ (บนมือถือขึ้นก่อนการตั้งค่า) -->
+    <section class="stage">
+      <div id="drop" tabindex="0" role="button" aria-label="เลือกรูปผ้าเพื่อตรวจ">
+        <svg class="needle" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <path d="M14 50 50 14"/><ellipse cx="47" cy="17" rx="2.2" ry="5" transform="rotate(45 47 17)"/>
+          <path d="M14 50c-6 4-8 8-4 9s9-5 15-6 10 3 16-1" stroke-dasharray="4 4"/>
+        </svg>
+        <div class="drop-text">
+          <b id="dropTitle">วางรูปผ้าที่นี่</b>
+          <span id="dropHint">ลากรูปมาวาง หรือคลิกเพื่อเลือกได้หลายรูป · JPG, PNG, WebP, HEIC</span>
+        </div>
+      </div>
+      <input type="file" id="imgFiles" accept="image/*,.jpg,.jpeg,.png,.webp,.bmp,.heic,.heif" multiple hidden>
+
+      <div class="job" id="job" hidden role="status" aria-live="polite">
+        <div class="job-head"><span id="jobText"></span><b id="jobPct">0%</b></div>
+        <span class="progress" id="jobBar"><i></i></span>
+      </div>
+
+      <section id="summaryPanel" hidden>
+        <div class="summary">
+          <div class="summary-top">
+            <h2>ผลการตรวจ</h2>
+            <div class="actions">
+              <button class="btn" id="exportCsv">ดาวน์โหลด CSV</button>
+              <button class="btn ghost" id="clearAll">ล้างทั้งหมด</button>
+            </div>
+          </div>
+          <div class="tally">
+            <span class="stat"><strong id="tTotal">0</strong>รูป</span>
+            <span class="stat bad"><strong id="tSpots">0</strong>จุดตำหนิ
+              <em id="tBreak"></em></span>
+            <span class="stat bad"><strong id="tBad">0</strong>รูปที่พบตำหนิ</span>
+            <span class="stat ok"><strong id="tOk">0</strong>รูปปกติ</span>
+            <span class="stat" id="tWaitBox" hidden><strong id="tWait">0</strong>รอตรวจ</span>
+          </div>
+        </div>
+        <div id="grid"></div>
+      </section>
+
+      <div class="empty" id="emptyNote">
+        <p>ยังไม่มีรูป ลองถ่ายเสื้อหรือผ้าให้เห็นตำหนิชัดๆ แล้วลากมาวางด้านบน</p>
+      </div>
+    </section>
+
+    <aside class="tag">
+      <h2>ตั้งค่าการตรวจ</h2>
+      <div class="field">
+        <div id="status" role="status">กำลังเตรียมโมเดล...</div>
+        <span class="progress" id="modelBar" hidden><i></i></span>
+        <!-- ปุ่มนี้ซ่อนไว้ จะโผล่เฉพาะเมื่อโหลดโมเดลเองไม่ได้ (เช่นเปิดหน้าเว็บแบบไฟล์ตรงๆ) -->
+        <label class="file-btn" id="modelPick" hidden>
+          <input type="file" id="modelFile" accept=".onnx">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>
+          <span id="modelBtnText">เลือกไฟล์ web/best.onnx</span>
+        </label>
+      </div>
+      <input type="hidden" id="classNames" value="hole,loose_thread">
+
+      <label class="field">
+        <span class="row">ความมั่นใจขั้นต่ำ <b id="confVal">14%</b></span>
+        <input type="range" id="conf" min="0.05" max="0.95" step="0.01" value="0.14">
+        <span class="scale"><span>เจอมากขึ้น</span><span>ผิดน้อยลง</span></span>
+      </label>
+
+      <label class="field">
+        แสดงภาพ
+        <select id="viewMode">
+          <option value="work">ภาพที่ใช้ตรวจ</option>
+          <option value="orig">ภาพต้นฉบับ</option>
+          <option value="edges">แผนที่ขอบ (Sobel)</option>
+        </select>
+      </label>
+
+      <details class="adv">
+        <summary>ตั้งค่าขั้นสูง และผลการวัด</summary>
+        <div class="checks">
+          <p class="note">ทุกค่าเริ่มต้นเลือกจากผลวัดบน val 313 ภาพที่มีเฉลย ไม่ได้เดา · โมเดลรอบ 4 (รู / รอยขาด / เส้นด้ายลอย)</p>
+          <h3>ขั้นตอนการตรวจ</h3>
+          <label><input type="checkbox" id="optUngroup" checked><span>1 กรอบต่อ 1 ตำหนิ<small>แทนกรอบกลุ่มด้วยกรอบรายรูข้างใน · F1 0.391 → 0.406 · เปิดไว้</small></span></label>
+          <label><input type="checkbox" id="optTTA" checked><span>ตรวจซ้ำแบบกลับด้าน (TTA)<small>mAP50 0.234 → 0.248 (รอบ 2) · เปิดไว้ (ช้าลง 2 เท่า)</small></span></label>
+          <label><input type="checkbox" id="optTiles"><span>แบ่งรูปเป็นชิ้น<small>precision 0.74 → 0.40 บนภาพใหญ่ · ปิดไว้</small></span></label>
+          <label><input type="checkbox" id="optSplit"><span>แยกทีละรูด้วย DIP<small>Gaussian → Otsu → opening → connected components · กรอบผิด 384 → 707 · ปิดไว้</small></span></label>
+          <h3>ปรับภาพก่อนตรวจ <small>(วัดกับโมเดลรอบ 2)</small></h3>
+          <label><input type="checkbox" id="optDenoise"><span>Median 3×3<small>ลบจุด salt &amp; pepper · mAP50 0.180 → 0.162</small></span></label>
+          <label><input type="checkbox" id="optGauss"><span>Gaussian σ = 1<small>ลดเกรนจากกล้อง · mAP50 0.180 → 0.166</small></span></label>
+          <label><input type="checkbox" id="optClahe"><span>CLAHE<small>เพิ่ม contrast เฉพาะจุด · mAP50 0.180 → 0.152</small></span></label>
+          <label><input type="checkbox" id="optSharpen"><span>Unsharp mask<small>เพิ่มความคม · mAP50 0.180 → 0.166</small></span></label>
+          <p class="note">ค่าความมั่นใจเริ่มต้น 14% = จุดที่ F1 สูงสุด (0.406) เมื่อเปิด TTA และ 1 กรอบต่อ 1 ตำหนิ</p>
+        </div>
+      </details>
+
+      <button class="btn" id="rerun" disabled>ตรวจทุกรูปอีกครั้ง</button>
+    </aside>
+  </div>
+</main>
+
+<dialog id="viewer" aria-label="ดูรูปขนาดใหญ่">
+  <div class="viewer-head">
+    <div><b id="viewerName"></b><span id="viewerDetail"></span></div>
+    <button class="btn ghost" id="viewerClose" aria-label="ปิด">ปิด ✕</button>
+  </div>
+  <div class="viewer-body">
+    <canvas id="viewerCanvas"></canvas>
+    <ol class="spots" id="viewerList"></ol>
+  </div>
+</dialog>
+
+<script>
+ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+
+const SIZE = 640;          // ขนาดภาพที่ใช้ตอนเทรน
+const IOU = 0.45;          // เกณฑ์ NMS
+const MIN_CAND = 0.05;     // เก็บกรอบที่คะแนนตั้งแต่ 5% ไว้ก่อน แล้วค่อยกรองด้วยแถบความมั่นใจ
+const MAX_WORK = 2048;     // ด้านยาวสุดของภาพที่ใช้ปรับและตรวจ (รูปจากกล้องใหญ่มาก)
+const MAX_VIEW = 1600;     // ด้านยาวสุดของรูปที่แสดง
+const TH = { hole: "รู", tear: "รอยขาด", loose_thread: "เส้นด้ายลอย", hole_or_tear: "รู/รอยขาด" };
+const COLORS = { hole: "#c23b35", tear: "#8a4fc0", loose_thread: "#e2a72e", hole_or_tear: "#c23b35" };
+// ชื่อคลาสของโมเดล: อ่านจาก web/model.json ที่สคริปต์เทรนเขียนไว้ ถ้าไม่มีให้เดาจากจำนวนคลาสใน output
+let modelNames = null;
+const namesByCount = nc => nc === 3 ? ["hole", "tear", "loose_thread"] : nc === 2 ? ["hole_or_tear", "loose_thread"] : null;
+const FALLBACK = ["#7d93b8", "#2f7a55", "#8a4fb3", "#0e7490"];
+
+let session = null;
+let modelName = "";        // ชื่อไฟล์โมเดลที่ใช้อยู่
+const items = [];          // { name, img, work, workKey, k, card, cands, dets, err, busy }
+
+const $ = id => document.getElementById(id);
+const tick = () => new Promise(r => setTimeout(r, 0));    // ให้เบราว์เซอร์วาดหน้าจอก่อนทำงานหนัก
+const setStatus = (t, cls = "") => { const s = $("status"); s.textContent = t; s.className = cls; };
+const classNames = () => modelNames || $("classNames").value.split(",").map(s => s.trim()).filter(Boolean);
+const colorOf = (name, i) => COLORS[name] || FALLBACK[i % FALLBACK.length];
+const labelOf = name => TH[name] || name;
+const confTh = () => parseFloat($("conf").value);
+
+$("conf").addEventListener("input", e => $("confVal").textContent = Math.round(e.target.value * 100) + "%");
+$("conf").addEventListener("change", applyConf);
+$("classNames").addEventListener("change", () => items.forEach(drawCard));
+
+// ---------- แถบความคืบหน้า ----------
+function setBar(el, frac) {               // frac = null คือไม่รู้ความคืบหน้า (แถบวิ่งไปมา)
+  el.hidden = false;
+  el.classList.toggle("indet", frac == null);
+  el.firstElementChild.style.width = frac == null ? "" : Math.round(frac * 100) + "%";
+}
+
+const job = { total: 0, done: 0, current: null };
+let queue = Promise.resolve();
+
+function updateJob(frac = 0) {
+  if (job.total === 0) { $("job").hidden = true; return; }
+  const pct = Math.min(100, Math.round((job.done + frac) / job.total * 100));
+  $("job").hidden = false;
+  $("jobPct").textContent = pct + "%";
+  $("jobText").textContent = job.done >= job.total
+    ? `ตรวจเสร็จแล้ว ${job.total} รูป`
+    : `กำลังตรวจรูปที่ ${job.done + 1} จาก ${job.total}` + (job.current ? ` · ${job.current}` : "");
+  setBar($("jobBar"), pct / 100);
+}
+
+// ใส่รูปเข้าคิว ตรวจทีละรูปตามลำดับ
+function enqueue(it) {
+  job.total++;
+  it.busy = { text: "รอคิว", frac: null };
+  drawOverlay(it); updateJob();
+  queue = queue.then(() => processItem(it)).catch(console.error).then(() => {
+    job.done++; job.current = null;
+    if (job.done >= job.total) {
+      updateJob(); setTimeout(() => { if (job.done >= job.total) { job.total = job.done = 0; updateJob(); } }, 1500);
+    } else updateJob();
+  });
+}
+const enqueueAll = () => items.forEach(enqueue);
+
+// ---------- โหลดโมเดล ----------
+async function loadModel(buf, info) {
+  // ถ้าไฟล์ใหม่ใช้ไม่ได้ ให้ใช้โมเดลเดิมต่อ ไม่ทิ้งของที่ใช้งานได้อยู่
+  const keep = session ? ` (ยังใช้โมเดลเดิม ${modelName} อยู่)` : "";
+  try {
+    const problem = checkModelFile(info, new Uint8Array(buf, 0, Math.min(16, buf.byteLength)));
+    if (problem) { setStatus(problem + keep, "err"); $("modelBar").hidden = true; return; }
+    setStatus("กำลังเตรียมโมเดล (ครั้งแรกต้องดาวน์โหลดตัวรันโมเดลด้วย อาจใช้เวลาสักครู่)...");
+    setBar($("modelBar"), null);
+    session = await ort.InferenceSession.create(buf, { executionProviders: ["wasm"] });
+    modelName = info.name;
+    setStatus("โมเดลพร้อมใช้ ลากรูปมาวางได้เลย", "ok");
+    $("modelPick").hidden = true;
+    $("rerun").disabled = false;
+    if (items.length) enqueueAll();
+  } catch (err) {
+    console.error(err);
+    const msg = /protobuf/i.test(err.message)
+      ? `อ่านไฟล์ ${info.name} (${(info.size / 1048576).toFixed(1)} MB) ไม่ได้ ไฟล์อาจเสียหรือดาวน์โหลดไม่ครบ ให้ดาวน์โหลด best.onnx จาก Colab ใหม่`
+      : "โหลดโมเดลไม่สำเร็จ: " + err.message;
+    setStatus(msg + keep, "err");
+    if (!session) $("modelPick").hidden = false;
+  }
+  $("modelBar").hidden = true;
+}
+
+// โหลดเองไม่ได้: แสดงปุ่มเลือกไฟล์เป็นทางสำรอง
+function needManualModel(msg) {
+  setStatus(msg, "err");
+  $("modelPick").hidden = false;
+}
+
+$("modelFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  // เลือกรูปผ้ามาที่ปุ่มนี้: ส่งไปตรวจให้เลย แทนที่จะแจ้ง error
+  if (f.type.startsWith("image/") || IMG_EXT.test(f.name)) { await addFiles([f]); return; }
+  setStatus("กำลังอ่านไฟล์โมเดล...");
+  await loadModel(await f.arrayBuffer(), f);
+});
+
+// ถ้ามี best.onnx อยู่โฟลเดอร์เดียวกับหน้าเว็บ ให้โหลดเองอัตโนมัติ พร้อมบอกเปอร์เซ็นต์ที่ดาวน์โหลดได้
+// ใช้ได้เมื่อเปิดผ่าน server (เช่น npx serve web หรือ deploy ขึ้นเว็บ)
+(async () => {
+  if (location.protocol === "file:")
+    return needManualModel("เปิดหน้าเว็บแบบไฟล์ตรงๆ อยู่ จึงโหลดโมเดลเองไม่ได้ ให้เปิด http://localhost:3000 แทน "
+      + "หรือกดปุ่มด้านล่างแล้วเลือก web/best.onnx");
+  let r;
+  try { r = await fetch("best.onnx", { cache: "no-cache" }); }
+  catch { return needManualModel("โหลดโมเดลไม่ได้ ตรวจว่าเปิดผ่าน http://localhost:3000 หรือกดปุ่มด้านล่างแล้วเลือก web/best.onnx"); }
+  if (!r.ok || /text\/html/i.test(r.headers.get("content-type") || ""))
+    return needManualModel("ไม่พบไฟล์ best.onnx ในโฟลเดอร์ web ให้กดปุ่มด้านล่างแล้วเลือกไฟล์โมเดล");
+  if (session) return;                       // ผู้ใช้เลือกไฟล์เองไปแล้ว
+  const total = +r.headers.get("content-length") || 0;
+  const chunks = []; let got = 0;
+  const reader = r.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    setStatus(`กำลังดาวน์โหลดโมเดล ${total ? Math.round(got / total * 100) + "%" : (got / 1048576).toFixed(1) + " MB"}`);
+    setBar($("modelBar"), total ? got / total : null);
+  }
+  if (session) return;
+  const buf = new Uint8Array(got); let off = 0;
+  for (const c of chunks) { buf.set(c, off); off += c.length; }
+  try { const mj = await fetch("model.json", { cache: "no-cache" }); if (mj.ok) modelNames = (await mj.json()).names || null; } catch {}
+  await loadModel(buf.buffer, { name: "best.onnx", size: got, type: "" });
+})();
+
+// ตรวจไฟล์ก่อนโหลด เพื่อบอกสาเหตุที่พบบ่อยให้ชัด
+function checkModelFile(f, head) {
+  const mb = (f.size / 1048576).toFixed(1);
+  const ascii = String.fromCharCode(...head);
+  if (f.type.startsWith("image/") || /\.(jpe?g|png|webp|bmp|gif|heic)$/i.test(f.name))
+    return `${f.name} เป็นรูปภาพ ไม่ใช่โมเดล ปุ่มนี้ใช้เลือกไฟล์ best.onnx เท่านั้น ส่วนรูปผ้าให้ลากไปวางในช่องด้านขวา`;
+  if (ascii.startsWith("PK"))
+    return `ไฟล์นี้เป็น .pt ของ PyTorch (${mb} MB) ไม่ใช่ ONNX ให้รันเซลล์ export ใน Colab แล้วเลือกไฟล์ best.onnx`;
+  if (/^\s*</.test(ascii))
+    return `ไฟล์นี้เป็นหน้าเว็บ HTML ไม่ใช่โมเดล (${mb} MB) น่าจะดาวน์โหลดผิดลิงก์ ให้ดาวน์โหลด best.onnx ใหม่`;
+  if (f.size < 1048576)
+    return `ไฟล์เล็กผิดปกติ (${mb} MB) น่าจะดาวน์โหลดไม่ครบ โมเดล yolo11n ควรมีขนาดประมาณ 10 MB`;
+  return null;
+}
+
+// ---------- รับรูป ----------
+const drop = $("drop");
+drop.onclick = () => $("imgFiles").click();
+drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); drop.click(); } };
+$("imgFiles").onchange = e => addFiles(e.target.files);
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+
+const EXT_FMT = { jpg: "JPEG", jpeg: "JPEG", png: "PNG", gif: "GIF", bmp: "BMP", webp: "WEBP", avif: "AVIF", heic: "HEIC", heif: "HEIC" };
+const IMG_EXT = /\.(jpe?g|png|webp|bmp|gif|avif|hei[cf])$/i;
+
+async function addFiles(fileList) {
+  const files = [...fileList];
+  $("imgFiles").value = "";
+  if (!files.length) { setStatus("ไม่พบไฟล์ที่ลากมา ลองคลิกที่ช่องแล้วเลือกรูปแทน", "err"); return; }
+  const skipped = [];
+  for (const f of files) {
+    if (!f.type.startsWith("image/") && !IMG_EXT.test(f.name)) { skipped.push(`${f.name} (ไม่ใช่ไฟล์รูป)`); continue; }
+    let img;
+    try { img = await openImage(f); }
+    catch (err) { skipped.push(`${f.name} (${err.message})`); continue; }
+    const it = { name: f.name, img, work: null, workKey: "", k: 1, cands: null, dets: null, err: false, busy: null };
+    items.push(it);
+    makeCard(it); drawCard(it); updateSummary();
+    enqueue(it);
+  }
+  if (skipped.length) setStatus("ข้ามไฟล์: " + skipped.join(", "), "err");
+  else if (!session) setStatus("รับรูปแล้ว รูปจะถูกตรวจเมื่อโหลดโมเดลเสร็จ", "");
+}
+
+// เปิดรูปทุกแบบที่ทำได้: <img> → createImageBitmap → แปลง HEIC (รูปจาก iPhone)
+async function openImage(f) {
+  try { return await loadImage(f); } catch {}
+  const real = await sniffFormat(f);
+  if (real === "HEIC" || /\.hei[cf]$/i.test(f.name) || /hei[cf]/i.test(f.type)) {
+    setStatus(`กำลังแปลงไฟล์ HEIC ${f.name}...`);
+    const jpg = await heicToJpeg(f);
+    setStatus(session ? `พร้อมใช้: ${modelName}` : "ยังไม่ได้โหลดโมเดล", session ? "ok" : "");
+    return await loadImage(jpg);
+  }
+  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  if (real === "HTML") throw new Error("ข้างในเป็นหน้าเว็บ ไม่ใช่รูป น่าจะบันทึกจากลิงก์แทนตัวรูป");
+  if (real && real !== EXT_FMT[ext])
+    throw new Error(`นามสกุลเป็น .${ext} แต่ข้างในเป็น ${real} ซึ่งเบราว์เซอร์นี้เปิดไม่ได้ ลองเปิดหน้าเว็บด้วย Chrome หรือแปลงรูปเป็น JPG`);
+  if (real) throw new Error(`ไฟล์ ${real} นี้เบราว์เซอร์เปิดไม่ได้ ไฟล์อาจเสีย`);
+  throw new Error("ไม่รู้จักรูปแบบไฟล์ ไฟล์อาจเสีย");
+}
+
+async function heicToJpeg(file) {
+  if (!window.heic2any) {
+    await new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
+      s.onload = res; s.onerror = () => rej(new Error("โหลดตัวแปลง HEIC ไม่ได้ ต้องต่ออินเทอร์เน็ต"));
+      document.head.appendChild(s);
+    });
+  }
+  try {
+    const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.92 });
+    return Array.isArray(out) ? out[0] : out;
+  } catch { throw new Error("แปลง HEIC ไม่สำเร็จ ไฟล์อาจเสีย ลองแปลงเป็น JPG ก่อน"); }
+}
+
+// เปิดรูปด้วย <img> ก่อน ถ้าไม่ได้ลอง createImageBitmap (ถอดรหัสบางรูปแบบได้มากกว่า)
+async function loadImage(file) {
+  try {
+    return await new Promise((res, rej) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { URL.revokeObjectURL(url); res(img); };   // คืนหน่วยความจำของลิงก์ชั่วคราว
+      img.onerror = e => { URL.revokeObjectURL(url); rej(e); };
+      img.src = url;
+    });
+  } catch {
+    return await createImageBitmap(file);   // ใช้กับ drawImage และมี width/height เหมือนกัน
+  }
+}
+
+// ดูรูปแบบไฟล์จริงจาก byte แรกๆ ไม่ใช่จากนามสกุล
+async function sniffFormat(file) {
+  const b = new Uint8Array(await file.slice(0, 32).arrayBuffer());
+  const s = String.fromCharCode(...b);
+  if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return "JPEG";
+  if (s.startsWith("\x89PNG")) return "PNG";
+  if (s.startsWith("GIF8")) return "GIF";
+  if (s.startsWith("BM")) return "BMP";
+  if (s.startsWith("RIFF") && s.slice(8, 12) === "WEBP") return "WEBP";
+  if (s.slice(4, 8) === "ftyp") {
+    const brand = s.slice(8, 12);
+    if (/avi[fs]/.test(brand)) return "AVIF";
+    if (/hei[cxms]|hev[cx]|mif1|msf1/.test(brand)) return "HEIC";
+  }
+  if (/^\s*</.test(s)) return "HTML";
+  return null;
+}
+
+// ---------- ปรับภาพก่อนตรวจ (Digital Image Processing) ----------
+// ทุกขั้นทำบนความสว่าง Y แล้วบวกส่วนต่างกลับเข้า R, G, B เท่ากัน สีของผ้าจึงไม่เพี้ยน
+const opts = () => ({ denoise: $("optDenoise").checked, gauss: $("optGauss").checked,
+                      clahe: $("optClahe").checked, sharpen: $("optSharpen").checked });
+const optKey = () => JSON.stringify(opts());
+
+function makeWork(it) {
+  const s = Math.min(1, MAX_WORK / Math.max(it.img.width, it.img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(it.img.width * s); c.height = Math.round(it.img.height * s);
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(it.img, 0, 0, c.width, c.height);
+  const o = opts();
+  if (o.denoise || o.gauss || o.clahe || o.sharpen) {
+    const id = ctx.getImageData(0, 0, c.width, c.height);
+    enhance(id, o);
+    ctx.putImageData(id, 0, 0);
+  }
+  it.work = c; it.k = it.img.width / c.width; it.workKey = optKey(); it.edges = null; it.Y = null;
+}
+
+function enhance(id, o) {
+  const { width: w, height: h, data: d } = id, n = w * h;
+  const Y = new Float32Array(n);
+  for (let i = 0; i < n; i++) Y[i] = 0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2];
+  let L = Y;
+  if (o.denoise) L = median3(L, w, h);
+  if (o.gauss) L = gaussBlur(L, w, h, 1.0);
+  if (o.clahe) L = clahe(L, w, h, 8, 2.0);
+  if (o.sharpen) L = unsharp(L, w, h, 1.0);
+  for (let i = 0; i < n; i++) {
+    const dY = L[i] - Y[i];                   // Uint8ClampedArray ตัดค่าให้อยู่ใน 0-255 เอง
+    d[4 * i] += dY; d[4 * i + 1] += dY; d[4 * i + 2] += dY;
+  }
+}
+
+// Median filter 3x3: แทนแต่ละจุดด้วยค่ากลางของ 9 จุดรอบๆ ลบจุด noise โดยไม่ทำให้ขอบเบลอ
+function median3(src, w, h) {
+  const out = Float32Array.from(src), v = new Float32Array(9);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    let k = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) v[k++] = src[(y + dy) * w + x + dx];
+    for (let i = 1; i < 9; i++) { const t = v[i]; let j = i - 1; while (j >= 0 && v[j] > t) { v[j + 1] = v[j]; j--; } v[j + 1] = t; }
+    out[y * w + x] = v[4];
+  }
+  return out;
+}
+
+// CLAHE: แบ่งภาพเป็นตาราง 8x8 ปรับ histogram ของแต่ละช่อง (จำกัดความชันด้วย clip limit กัน noise ถูกขยาย)
+// แล้วผสมค่าระหว่างช่องแบบ bilinear ไม่ให้เห็นรอยต่อ ทำให้รอยขาด/เส้นด้ายที่สีใกล้ผ้าเด่นขึ้น
+function clahe(src, w, h, tiles, clip) {
+  const tx = Math.max(1, Math.min(tiles, Math.floor(w / 16))), ty = Math.max(1, Math.min(tiles, Math.floor(h / 16)));
+  const tw = w / tx, th = h / ty, maps = [];
+  for (let j = 0; j < ty; j++) for (let i = 0; i < tx; i++) {
+    const x0 = Math.floor(i * tw), x1 = Math.floor((i + 1) * tw), y0 = Math.floor(j * th), y1 = Math.floor((j + 1) * th);
+    const hist = new Float32Array(256); const cnt = (x1 - x0) * (y1 - y0);
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) hist[Math.min(255, Math.max(0, src[y * w + x] | 0))]++;
+    const limit = Math.max(1, clip * cnt / 256); let excess = 0;
+    for (let b = 0; b < 256; b++) if (hist[b] > limit) { excess += hist[b] - limit; hist[b] = limit; }
+    const map = new Float32Array(256), add = excess / 256; let acc = 0;
+    for (let b = 0; b < 256; b++) { acc += hist[b] + add; map[b] = acc * 255 / cnt; }
+    maps.push(map);
+  }
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const gy = Math.min(Math.max((y + 0.5) / th - 0.5, 0), ty - 1), j0 = Math.floor(gy), j1 = Math.min(j0 + 1, ty - 1), fy = gy - j0;
+    for (let x = 0; x < w; x++) {
+      const gx = Math.min(Math.max((x + 0.5) / tw - 0.5, 0), tx - 1), i0 = Math.floor(gx), i1 = Math.min(i0 + 1, tx - 1), fx = gx - i0;
+      const v = Math.min(255, Math.max(0, src[y * w + x] | 0));
+      const a = maps[j0 * tx + i0][v], b = maps[j0 * tx + i1][v], c = maps[j1 * tx + i0][v], e = maps[j1 * tx + i1][v];
+      out[y * w + x] = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + e * fx) * fy;
+    }
+  }
+  return out;
+}
+
+// Gaussian kernel 1 มิติ: สุ่มค่า exp(-x²/2σ²) ที่ x = -r..r โดย r = ⌈3σ⌉ (ครอบคลุม 99.7%) แล้ว normalize ให้ผลรวม = 1
+function gaussKernel(sigma) {
+  const r = Math.ceil(3 * sigma), k = new Float32Array(2 * r + 1);
+  let sum = 0;
+  for (let x = -r; x <= r; x++) sum += (k[x + r] = Math.exp(-x * x / (2 * sigma * sigma)));
+  return k.map(v => v / sum);
+}
+
+// Gaussian blur แบบแยกแกน (separable): เบลอตามแถว แล้วตามคอลัมน์ ลดงานจาก K² เหลือ 2K ต่อพิกเซล
+// ขอบภาพใช้แบบ replicate (ไม่เติมศูนย์ เพราะจะเกิดขอบปลอมรอบกรอบภาพ)
+function gaussBlur(src, w, h, sigma) {
+  const k = gaussKernel(sigma), r = (k.length - 1) / 2;
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let i = -r; i <= r; i++) s += k[i + r] * src[y * w + Math.min(w - 1, Math.max(0, x + i))];
+    tmp[y * w + x] = s;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let i = -r; i <= r; i++) s += k[i + r] * tmp[Math.min(h - 1, Math.max(0, y + i)) * w + x];
+    out[y * w + x] = s;
+  }
+  return out;
+}
+
+// Unsharp mask: ภาพคม = ภาพเดิม + amount x (ภาพเดิม - Gaussian blur σ=1) ขอบรูและเส้นด้ายจะชัดขึ้น
+function unsharp(src, w, h, amount) {
+  const blur = gaussBlur(src, w, h, 1.0), out = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) out[i] = src[i] + amount * (src[i] - blur[i]);
+  return out;
+}
+
+// ---------- แผนที่ขอบ (Edge map) ตามขั้นตอน smooth → differentiate → detect ----------
+// 1) Gaussian σ=1  2) Sobel Gx, Gy (คำนวณเป็น float ไม่ใช่ uint8 ค่าลบจึงไม่ถูกตัด)
+// 3) ขนาด ‖∇f‖ = √(Gx² + Gy²)  4) เลือก threshold T อัตโนมัติด้วย Otsu บน ‖∇f‖
+function sobelEdges(srcCanvas) {
+  const w = srcCanvas.width, h = srcCanvas.height;
+  const d = srcCanvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+  const Y = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) Y[i] = 0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2];
+  const f = gaussBlur(Y, w, h, 1.0), M = new Float32Array(w * h);
+  const at = (x, y) => f[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+  let max = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    // Sx = [-1 0 1; -2 0 2; -1 0 1]  Sy = Sxᵀ  (= สมูท [1 2 1] × อนุพันธ์ [-1 0 1])
+    const gx = -at(x - 1, y - 1) + at(x + 1, y - 1) - 2 * at(x - 1, y) + 2 * at(x + 1, y) - at(x - 1, y + 1) + at(x + 1, y + 1);
+    const gy = -at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1) + at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1);
+    const m = Math.hypot(gx, gy);
+    M[y * w + x] = m; if (m > max) max = m;
+  }
+  // Otsu: หา T ที่ทำให้ความแปรปรวนระหว่างกลุ่ม "ขอบ" กับ "ไม่ใช่ขอบ" มากที่สุด
+  const hist = new Float64Array(256), q = v => Math.min(255, Math.round(v / (max || 1) * 255));
+  for (let i = 0; i < w * h; i++) hist[q(M[i])]++;
+  let sumAll = 0; for (let b = 0; b < 256; b++) sumAll += b * hist[b];
+  let wB = 0, sumB = 0, best = 0, T = 128;
+  for (let b = 0; b < 256; b++) {
+    wB += hist[b]; if (!wB) continue;
+    const wF = w * h - wB; if (!wF) break;
+    sumB += b * hist[b];
+    const between = wB * wF * (sumB / wB - (sumAll - sumB) / wF) ** 2;
+    if (between > best) { best = between; T = b; }
+  }
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const ctx = c.getContext("2d"), out = ctx.createImageData(w, h), o = out.data;
+  for (let i = 0; i < w * h; i++) {
+    const v = q(M[i]), edge = v > T;
+    // ขอบที่ผ่าน threshold = สีทอง, ที่เหลือแสดง ‖∇f‖ เป็นเทาจางๆ ให้เห็นโครงภาพ
+    o[4 * i] = edge ? 226 : v * 0.35; o[4 * i + 1] = edge ? 167 : v * 0.35; o[4 * i + 2] = edge ? 46 : v * 0.4; o[4 * i + 3] = 255;
+  }
+  ctx.putImageData(out, 0, 0);
+  return c;
+}
+
+// ---------- ตรวจหาตำหนิ ----------
+// ย่อส่วน (sx, sy, sw, sh) ของภาพลงกรอบ 640x640 แบบ letterbox (flip = กลับภาพซ้าย-ขวา ใช้กับ TTA)
+function preprocess(src, sx, sy, sw, sh, flip = false) {
+  const scale = Math.min(SIZE / sw, SIZE / sh);
+  const w = Math.round(sw * scale), h = Math.round(sh * scale);
+  const padX = (SIZE - w) / 2, padY = (SIZE - h) / 2;
+  const c = document.createElement("canvas"); c.width = c.height = SIZE;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "rgb(114,114,114)"; ctx.fillRect(0, 0, SIZE, SIZE);
+  if (flip) { ctx.translate(SIZE, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(src, sx, sy, sw, sh, padX, padY, w, h);
+  const d = ctx.getImageData(0, 0, SIZE, SIZE).data;
+  const n = SIZE * SIZE, arr = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) {
+    arr[i] = d[i * 4] / 255; arr[n + i] = d[i * 4 + 1] / 255; arr[2 * n + i] = d[i * 4 + 2] / 255;
+  }
+  return { tensor: new ort.Tensor("float32", arr, [1, 3, SIZE, SIZE]), scale, padX, padY };
+}
+
+// อ่าน output ของ YOLOv8 / YOLO11: [1, 4+nc, N] คืนกรอบในพิกัดของส่วนภาพนั้น (ยังไม่ทำ NMS)
+function decode(out, meta, regW, regH, minScore) {
+  const [, ch, n] = out.dims, data = out.data, nc = ch - 4, boxes = [];
+  for (let i = 0; i < n; i++) {
+    let best = 0, cls = -1;
+    for (let c = 0; c < nc; c++) { const s = data[(4 + c) * n + i]; if (s > best) { best = s; cls = c; } }
+    if (best < minScore) continue;
+    const cx = data[i], cy = data[n + i], w = data[2 * n + i], h = data[3 * n + i];
+    const x1 = Math.max(0, (cx - w / 2 - meta.padX) / meta.scale), y1 = Math.max(0, (cy - h / 2 - meta.padY) / meta.scale);
+    const x2 = Math.min(regW, (cx + w / 2 - meta.padX) / meta.scale), y2 = Math.min(regH, (cy + h / 2 - meta.padY) / meta.scale);
+    boxes.push({ x1, y1, x2, y2, score: best, cls });
+  }
+  return boxes;
+}
+
+// ตรวจทั้งภาพ 1 รอบ และถ้าเปิด "ตรวจละเอียด" จะแบ่งภาพเป็นชิ้นที่ซ้อนกันเล็กน้อยแล้วตรวจทีละชิ้น
+// รูเล็กๆ ในรูปเสื้อทั้งตัวจะใหญ่ขึ้นในสายตาโมเดล
+function regionsOf(W, H) {
+  const regions = [[0, 0, W, H]];
+  if ($("optTiles").checked && Math.max(W, H) > SIZE) {
+    const n = Math.max(W, H) > SIZE * 3 ? 3 : 2;
+    const tw = Math.min(W, Math.round(W / n * 1.3)), th = Math.min(H, Math.round(H / n * 1.3));
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++)
+      regions.push([Math.round(i * (W - tw) / (n - 1)), Math.round(j * (H - th) / (n - 1)), tw, th]);
+  }
+  return regions;
+}
+
+// Test-time augmentation (TTA): ตรวจภาพเดิม + ภาพกลับซ้าย-ขวา แล้วรวมกรอบด้วย NMS
+// รูที่โมเดลมองข้ามในมุมหนึ่ง มักเจอในอีกมุม (ช้าลง 2 เท่า)
+async function detect(src, onProgress) {
+  const regions = regionsOf(src.width, src.height), cands = [];
+  const passes = $("optTTA").checked ? [false, true] : [false], total = regions.length * passes.length;
+  let done = 0;
+  for (const [x, y, w, h] of regions) for (const flip of passes) {
+    const { tensor, ...meta } = preprocess(src, x, y, w, h, flip);
+    const res = await session.run({ [session.inputNames[0]]: tensor });
+    const out = res[session.outputNames[0]];
+    if (out.dims.length !== 3) throw new Error(`รูปแบบ output ${JSON.stringify(out.dims)} ไม่ใช่ของ YOLO detection`);
+    if (!modelNames) modelNames = namesByCount(out.dims[1] - 4);
+    for (const b of decode(out, meta, w, h, MIN_CAND)) {
+      const bx1 = flip ? w - b.x2 : b.x1, bx2 = flip ? w - b.x1 : b.x2;   // แปลงพิกัดภาพกลับด้านคืน
+      cands.push({ ...b, x1: bx1 + x, y1: b.y1 + y, x2: bx2 + x, y2: b.y2 + y });
+    }
+    onProgress(++done / total, total);
+  }
+  return cands;
+}
+
+function iou(a, b) {
+  const ix = Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1));
+  const iy = Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
+  const inter = ix * iy, ua = (a.x2 - a.x1) * (a.y2 - a.y1) + (b.x2 - b.x1) * (b.y2 - b.y1) - inter;
+  return ua > 0 ? inter / ua : 0;
+}
+function nms(boxes) {
+  boxes = [...boxes].sort((a, b) => b.score - a.score);
+  const keep = [];
+  for (const b of boxes) if (keep.every(k => k.cls !== b.cls || iou(k, b) < IOU)) keep.push(b);
+  return keep;
+}
+function filterDets(it) {
+  const th = confTh();
+  const dets = $("optUngroup").checked ? ungroup(it.cands, th) : nms(it.cands.filter(b => b.score >= th));
+  return $("optSplit").checked ? splitHoles(it, dets) : dets;
+}
+
+// 1 กรอบต่อ 1 ตำหนิ: ถ้ากรอบใหญ่มีกรอบเล็กชนิดเดียวกันอยู่ข้างใน ≥ 2 กรอบ (แต่ละกรอบเล็กกว่าครึ่ง และอยู่ข้างใน ≥ 70%)
+// ให้แทนกรอบใหญ่ด้วยกรอบเล็กเหล่านั้น · กรอบเล็กใช้เกณฑ์ 0.625 เท่าของค่าความมั่นใจ (14% → 9%)
+// วัดบน val 313 ภาพแล้ว: รอบ 2 F1 0.364 → 0.373 · รอบ 4 (ค่า 0.14) F1 0.391 → 0.406
+function ungroup(cands, th) {
+  const pool = nms(cands.filter(b => b.score >= th * 0.625));
+  const area = b => (b.x2 - b.x1) * (b.y2 - b.y1);
+  const insideFrac = (s, g) => Math.max(0, Math.min(s.x2, g.x2) - Math.max(s.x1, g.x1)) * Math.max(0, Math.min(s.y2, g.y2) - Math.max(s.y1, g.y1)) / Math.max(1e-9, area(s));
+  const out = new Set();
+  for (const b of pool.filter(b => b.score >= th)) {
+    const kids = pool.filter(k => k !== b && k.cls === b.cls && area(k) < 0.5 * area(b) && insideFrac(k, b) >= 0.7);
+    if (kids.length >= 2) kids.forEach(k => out.add(k)); else out.add(b);
+  }
+  return nms([...out]);
+}
+
+// ---------- แยกรูทีละรู + วัดขนาด (Gaussian → Otsu → morphology → connected components) ----------
+function lumaOf(it) {
+  if (it.Y) return it.Y;
+  const w = it.work.width, h = it.work.height;
+  const d = it.work.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+  const Y = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) Y[i] = 0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2];
+  return (it.Y = Y);
+}
+
+// Otsu บนค่า 0-255: คืน threshold และ η = σ²ระหว่างกลุ่ม / σ²ทั้งหมด (ยิ่งใกล้ 1 ยิ่งแยกสองกลุ่มชัด)
+function otsu(v) {
+  const hist = new Float64Array(256);
+  let sum = 0, sum2 = 0;
+  for (const x of v) { const b = Math.min(255, Math.max(0, x | 0)); hist[b]++; sum += b; sum2 += b * b; }
+  const n = v.length, mean = sum / n, varT = sum2 / n - mean * mean;
+  let wB = 0, sB = 0, best = 0, T = 127;
+  for (let b = 0; b < 256; b++) {
+    wB += hist[b]; if (!wB) continue;
+    const wF = n - wB; if (!wF) break;
+    sB += b * hist[b];
+    const between = wB * wF * (sB / wB - (sum - sB) / wF) ** 2 / (n * n);
+    if (between > best) { best = between; T = b; }
+  }
+  return { T, eta: varT > 0 ? best / varT : 0 };
+}
+
+function morph(mask, w, h, erode) {          // erosion / dilation ด้วยโครงสร้าง 3×3
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let v = erode ? 1 : 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const yy = y + dy, xx = x + dx;
+      const m = yy < 0 || yy >= h || xx < 0 || xx >= w ? (erode ? 1 : 0) : mask[yy * w + xx];
+      if (erode ? !m : m) { v = erode ? 0 : 1; dy = dx = 2; }
+    }
+    out[y * w + x] = v;
+  }
+  return out;
+}
+
+function components(mask, w, h) {             // connected components แบบ 8 ทิศ
+  const lab = new Int32Array(w * h), comps = [], stack = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!mask[i] || lab[i]) continue;
+    const c = { area: 0, x1: w, y1: h, x2: 0, y2: 0 }; lab[i] = comps.length + 1; stack.push(i);
+    while (stack.length) {
+      const j = stack.pop(), x = j % w, y = (j - x) / w;
+      c.area++; c.x1 = Math.min(c.x1, x); c.y1 = Math.min(c.y1, y); c.x2 = Math.max(c.x2, x + 1); c.y2 = Math.max(c.y2, y + 1);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy, k = yy * w + xx;
+        if (xx >= 0 && xx < w && yy >= 0 && yy < h && mask[k] && !lab[k]) { lab[k] = lab[i]; stack.push(k); }
+      }
+    }
+    comps.push(c);
+  }
+  return comps;
+}
+
+function splitHoles(it, dets) {
+  const names = classNames(), Y = lumaOf(it), W = it.work.width, H = it.work.height, out = [];
+  for (const d of dets) {
+    if (names[d.cls] !== "hole" && names[d.cls] !== "hole_or_tear") { out.push(d); continue; }
+    const x0 = Math.max(0, Math.floor(d.x1)), y0 = Math.max(0, Math.floor(d.y1));
+    const w = Math.min(W, Math.ceil(d.x2)) - x0, h = Math.min(H, Math.ceil(d.y2)) - y0;
+    if (w < 8 || h < 8) { out.push(d); continue; }
+    let C = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) C[y * w + x] = Y[(y0 + y) * W + x0 + x];
+    C = gaussBlur(C, w, h, 1.0);                                   // 1) ลด noise ก่อน threshold
+    const { T, eta } = otsu(C);                                     // 2) แยกสองกลุ่มด้วย Otsu
+    if (eta < 0.5) { out.push(d); continue; }                        //    ไม่ชัดว่ามีสองกลุ่ม → ไม่แยก
+    let ring = 0, bright = 0;                                        // 3) เนื้อผ้า = กลุ่มที่อยู่ขอบกรอบเป็นส่วนใหญ่
+    for (let x = 0; x < w; x++) for (const y of [0, h - 1]) { ring++; if (C[y * w + x] > T) bright++; }
+    for (let y = 1; y < h - 1; y++) for (const x of [0, w - 1]) { ring++; if (C[y * w + x] > T) bright++; }
+    const holeBright = bright < ring / 2;
+    let mask = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) mask[i] = holeBright ? C[i] > T : C[i] <= T;
+    mask = morph(morph(mask, w, h, true), w, h, false);              // 4) opening ลบจุดเล็กๆ
+    const minArea = Math.max(9, 0.02 * w * h);
+    const comps = components(mask, w, h).filter(c => c.area >= minArea);   // 5) แต่ละก้อน = 1 รู
+    if (!comps.length) { out.push(d); continue; }
+    for (const c of comps)
+      out.push({ ...d, x1: x0 + c.x1, y1: y0 + c.y1, x2: x0 + c.x2, y2: y0 + c.y2, area: c.area, split: true });
+  }
+  return nms(out);
+}
+
+function setBusy(it, text, frac) {
+  it.busy = { text, frac };
+  drawOverlay(it);
+  updateJob(frac ?? 0);
+}
+
+async function processItem(it) {
+  if (!items.includes(it)) return;                 // ถูกล้างไปแล้วระหว่างรอคิว
+  job.current = it.name;
+  if (it.workKey !== optKey() || !it.work) {
+    setBusy(it, "กำลังปรับภาพ", 0.05);
+    await tick();
+    makeWork(it);
+    it.cands = it.dets = null;
+    drawCard(it);
+  }
+  if (!session) { it.busy = null; drawCard(it); updateSummary(); return; }
+  try {
+    setBusy(it, "กำลังตรวจหาตำหนิ", 0.15);
+    await tick();
+    it.cands = await detect(it.work, (f, n) => setBusy(it, n > 1 ? `กำลังตรวจ ชิ้นที่ ${Math.round(f * n)}/${n}` : "กำลังตรวจหาตำหนิ", 0.15 + 0.85 * f));
+    it.dets = filterDets(it); it.err = false;
+  } catch (err) {
+    console.error(err);
+    it.cands = it.dets = null; it.err = true;
+    setStatus(`ตรวจรูป ${it.name} ไม่สำเร็จ: ${err.message}`, "err");
+  }
+  it.busy = null;
+  drawCard(it); updateSummary();
+}
+
+$("rerun").onclick = () => { if (session) enqueueAll(); };
+["optDenoise", "optGauss", "optClahe", "optSharpen", "optTiles", "optTTA"].forEach(id => $(id).addEventListener("change", () => {
+  if (id === "optTiles" || id === "optTTA") items.forEach(it => { it.cands = it.dets = null; });
+  enqueueAll();
+}));
+$("viewMode").addEventListener("change", () => items.forEach(drawCard));
+$("optSplit").addEventListener("change", applyConf);
+$("optUngroup").addEventListener("change", applyConf);
+
+// เปลี่ยนความมั่นใจขั้นต่ำ: กรองกรอบที่เก็บไว้ใหม่ ไม่ต้องรันโมเดลซ้ำ
+function applyConf() {
+  items.forEach(it => { if (it.cands) { it.dets = filterDets(it); drawCard(it); } });
+  updateSummary();
+}
+
+// ---------- แสดงผล ----------
+function countBy(dets) {
+  const names = classNames(), cnt = {};
+  dets.forEach(d => { const k = names[d.cls] || `class_${d.cls}`; cnt[k] = (cnt[k] || 0) + 1; });
+  return cnt;
+}
+
+// สร้างการ์ดครั้งเดียวต่อรูป รูปขึ้นทันทีที่อัปโหลด แล้ววาดใหม่เฉพาะการ์ดที่ผลเปลี่ยน
+function makeCard(it) {
+  const s = Math.min(1, MAX_VIEW / Math.max(it.img.width, it.img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(it.img.width * s); c.height = Math.round(it.img.height * s);
+  const frame = document.createElement("div"); frame.className = "frame";
+  frame.innerHTML = `<div class="busy" hidden><span class="spinner" aria-hidden="true"></span><span class="busy-text"></span>
+    <span class="progress"><i></i></span></div>`;
+  frame.prepend(c);
+  const meta = document.createElement("div"); meta.className = "meta";
+  meta.innerHTML = `<span class="patch"></span><div class="name"></div><div class="detail"></div><ol class="spots" hidden></ol>`;
+  meta.querySelector(".name").textContent = it.name;
+  it.card = document.createElement("article"); it.card.className = "swatch";
+  it.card.append(frame, meta);
+  // ปุ่ม × เอารูปนี้ออกทีละรูป
+  const del = document.createElement("button");
+  del.className = "drop-one"; del.type = "button"; del.textContent = "×";
+  del.title = `เอารูป ${it.name} ออก`; del.setAttribute("aria-label", del.title);
+  del.addEventListener("click", e => { e.stopPropagation(); dropItem(it); });
+  frame.appendChild(del);
+  c.title = "คลิกเพื่อดูรูปใหญ่";
+  c.addEventListener("click", () => openViewer(it));
+  $("grid").appendChild(it.card);
+}
+
+function drawOverlay(it) {
+  const box = it.card.querySelector(".busy");
+  box.hidden = !it.busy;
+  if (!it.busy) return;
+  const { text, frac } = it.busy;
+  box.querySelector(".busy-text").textContent = frac == null ? text : `${text} ${Math.round(frac * 100)}%`;
+  setBar(box.querySelector(".progress"), frac);
+}
+
+// เรียงจุดจากบนลงล่าง ซ้ายไปขวา ให้เลขลำดับอ่านง่ายและตรงกันทั้งบนรูปและในรายการ
+const sortedDets = it => [...(it.dets || [])].sort((a, b) => (a.y1 - b.y1) || (a.x1 - b.x1));
+// ขนาดในพิกเซลของรูปต้นฉบับ (it.k = อัตราส่วนรูปต้นฉบับ/ภาพที่ใช้ตรวจ) พื้นที่นับจากพิกเซลของรูจริงเมื่อแยกรูได้
+const sizeOf = (it, d) => ({ w: Math.round((d.x2 - d.x1) * it.k), h: Math.round((d.y2 - d.y1) * it.k),
+                             area: d.area ? Math.round(d.area * it.k * it.k) : null });
+
+function drawCard(it) {
+  const names = classNames();
+  const mode = $("viewMode").value;
+  if (mode === "edges" && it.work && !it.edges) it.edges = sobelEdges(it.work);
+  const base = mode === "orig" || !it.work ? it.img : mode === "edges" ? it.edges : it.work;
+  const c = it.card.querySelector("canvas"), ctx = c.getContext("2d");
+  ctx.drawImage(base, 0, 0, c.width, c.height);
+  const s = it.work ? c.width / it.work.width : 1;    // กรอบอยู่ในพิกัดของภาพที่ใช้ตรวจ
+  const lw = Math.max(2, Math.round(c.width / 280)), fs = Math.max(14, Math.round(c.width / 34));
+  ctx.font = `700 ${fs}px "Bai Jamjuree", system-ui, sans-serif`;
+  const dets = sortedDets(it), placed = [];
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  dets.forEach((d, n) => {
+    const name = names[d.cls] || `class_${d.cls}`, col = colorOf(name, d.cls);
+    const x1 = d.x1 * s, y1 = d.y1 * s, bw = (d.x2 - d.x1) * s, bh = (d.y2 - d.y1) * s;
+    ctx.strokeStyle = col; ctx.lineWidth = lw;
+    ctx.setLineDash([lw * 4, lw * 2]);       // กรอบเส้นประแบบรอยเย็บ
+    ctx.strokeRect(x1, y1, bw, bh);
+    ctx.setLineDash([]);
+    // ป้ายเต็ม "#1 รอยขาด 22%" ถ้าวางได้โดยไม่ทับป้ายอื่น ไม่อย่างนั้นใช้ป้ายย่อ "#1" (รายละเอียดอยู่ในรายการใต้รูป)
+    const th = fs + 8, full = `#${n + 1} ${labelOf(name)} ${(d.score * 100).toFixed(0)}%`, short = `#${n + 1}`;
+    let box = null, txt = full;
+    for (const t of [full, short]) {
+      const tw = ctx.measureText(t).width + 12;
+      for (const [lx, ly] of [[x1, y1 - th], [x1, y1 + bh], [x1 + bw - tw, y1 - th], [x1, y1]]) {
+        const r = { x: Math.max(0, Math.min(c.width - tw, lx)), y: Math.max(0, Math.min(c.height - th, ly)), w: tw, h: th };
+        if (!placed.some(p => hit(p, r))) { box = r; break; }
+      }
+      if (box) { txt = t; break; }
+    }
+    if (!box) { txt = short; const tw = ctx.measureText(short).width + 12; box = { x: Math.max(0, Math.min(c.width - tw, x1)), y: Math.max(0, y1 - th), w: tw, h: th }; }
+    placed.push(box);
+    ctx.fillStyle = col; ctx.fillRect(box.x, box.y, box.w, box.h);
+    ctx.fillStyle = name === "loose_thread" ? "#1b2236" : "#fff";
+    ctx.fillText(txt, box.x + 6, box.y + fs + 1);
+  });
+
+  const pending = it.dets === null, isBad = !pending && it.dets.length > 0;
+  const [cls, label] = pending ? ["wait", it.err ? "ตรวจไม่สำเร็จ" : "รอตรวจ"] : isBad ? ["bad", "พบตำหนิ"] : ["ok", "ผ้าปกติ"];
+  const patch = it.card.querySelector(".patch");
+  patch.className = `patch ${cls}`; patch.textContent = label;
+  it.card.querySelector(".detail").textContent =
+    pending ? (it.err ? "ดูข้อความในกล่องตั้งค่า" : session ? "กำลังตรวจ..." : "จะตรวจเมื่อโหลดโมเดลเสร็จ")
+    : isBad ? Object.entries(countBy(it.dets)).map(([k, v]) => `${labelOf(k)} ${v} จุด`).join(", ")
+    : "ไม่พบรู รอยขาด หรือเส้นด้ายลอย";
+  // รายการทีละจุด: ลำดับ ชนิด ความมั่นใจ ขนาด (พิกเซลของรูปต้นฉบับ)
+  const list = it.card.querySelector(".spots");
+  list.replaceChildren(...(isBad ? sortedDets(it).map((d, n) => {
+    const li = document.createElement("li"), sz = sizeOf(it, d);
+    li.textContent = `#${n + 1} ${labelOf(names[d.cls] || d.cls)} ${(d.score * 100).toFixed(0)}% · ${sz.w}×${sz.h} px`
+      + (sz.area ? ` · พื้นที่ ${sz.area.toLocaleString()} px²` : "");
+    return li;
+  }) : []));
+  list.hidden = !isBad;
+  drawOverlay(it);
+}
+
+function updateSummary() {
+  let bad = 0, ok = 0;
+  items.forEach(it => { if (it.dets) it.dets.length ? bad++ : ok++; });
+  $("summaryPanel").hidden = items.length === 0;
+  $("emptyNote").hidden = items.length > 0;
+  $("drop").classList.toggle("compact", items.length > 0);            // มีรูปแล้ว: ช่องวางรูปหดลง
+  $("dropTitle").textContent = items.length ? "เพิ่มรูปอีก" : "วางรูปผ้าที่นี่";
+  $("tTotal").textContent = items.length;
+  const names = classNames(), per = {};               // นับจำนวนจุดจริงแยกตามชนิด
+  items.forEach(it => (it.dets || []).forEach(d => { const k = names[d.cls] || d.cls; per[k] = (per[k] || 0) + 1; }));
+  $("tSpots").textContent = Object.values(per).reduce((a, b) => a + b, 0);
+  $("tBreak").textContent = names.map(n => `${labelOf(n)} ${per[n] || 0}`).join(" · ");
+  $("tBad").textContent = bad;
+  $("tOk").textContent = ok;
+  const wait = items.length - bad - ok;
+  $("tWait").textContent = wait;
+  $("tWaitBox").hidden = wait === 0;
+  $("tWaitBox").lastChild.textContent = session ? "ยังไม่เสร็จ" : "รอตรวจ (ยังไม่ได้โหลดโมเดล)";
+}
+
+function dropItem(it) {
+  const i = items.indexOf(it);
+  if (i < 0) return;
+  items.splice(i, 1);                 // ถ้ายังรอคิวอยู่ processItem จะข้ามรูปนี้เอง
+  it.card.parentNode?.removeChild(it.card);
+  updateSummary();
+}
+
+// ---------- ดูรูปขนาดใหญ่ ----------
+function openViewer(it) {
+  const src = it.card.querySelector("canvas"), v = $("viewerCanvas");
+  v.width = src.width; v.height = src.height;
+  v.getContext("2d").drawImage(src, 0, 0);
+  $("viewerName").textContent = it.name;
+  $("viewerDetail").textContent = it.card.querySelector(".detail").textContent;
+  $("viewerList").replaceChildren(...[...it.card.querySelectorAll(".spots li")].map(li => li.cloneNode(true)));
+  $("viewerList").hidden = !$("viewerList").children.length;
+  $("viewer").showModal();
+}
+$("viewerClose").onclick = () => $("viewer").close();
+$("viewer").addEventListener("click", e => { if (e.target === $("viewer")) $("viewer").close(); });   // คลิกพื้นหลังเพื่อปิด
+
+$("clearAll").onclick = () => { items.length = 0; $("grid").replaceChildren(); updateSummary(); };
+$("exportCsv").onclick = () => {
+  const rows = [["file", "result", "no", "class", "confidence", "x1", "y1", "x2", "y2", "width_px", "height_px", "area_px"]];
+  const names = classNames();
+  items.forEach(it => {
+    if (it.dets === null) { rows.push([it.name, "not_checked", ...Array(10).fill("")]); return; }
+    if (!it.dets.length) rows.push([it.name, "ok", ...Array(10).fill("")]);
+    sortedDets(it).forEach((d, n) => { const sz = sizeOf(it, d);           // พิกัดและขนาดของรูปต้นฉบับ
+      rows.push([it.name, "defect", n + 1, names[d.cls] || d.cls, d.score.toFixed(3),
+        ...[d.x1, d.y1, d.x2, d.y2].map(v => Math.round(v * it.k)), sz.w, sz.h, sz.area ?? ""]); });
+  });
+  const csv = "﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "fabric_defect_results.csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+</script>
+</body>
+</html>
