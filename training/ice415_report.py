@@ -55,6 +55,7 @@ h2 .len { font-family:'CalibriP', Calibri; font-weight:400; font-size:8.5pt; col
 h3 { font-family:Arial, sans-serif; font-size:9.6pt; margin:2mm 0 0.6mm; break-after:avoid; }
 p { margin:0 0 1.5mm; text-align:justify; hyphens:auto; }
 .meta { color:#4B5260; font-size:9pt; margin-bottom:2mm; }
+.meta a { color:#2F8F89; text-decoration:none; }
 .ph { background:#FFF3D6; color:#9A5B00; padding:0 0.6mm; }
 .abs { background:#F3F4F6; border-left:1mm solid #E8962E; padding:1.8mm 2.6mm; margin:1mm 0 1mm; font-size:9.3pt; }
 .abs p { margin:0; }
@@ -130,7 +131,7 @@ def build(R):
 <h1>Finding Small Holes in New Garments with Classical Image Processing</h1>
 <div class="meta">ICE 415 Introduction to Image Processing · term project report · Team <span class="ph">[__]</span> ·
 Phongsagon Sartkeaw (66080502229), Sheewarat Phayakkhanet (66080502255) · <span class="ph">[Department]</span>, KMUTT ·
-code: <span class="ph">github.com/[__]</span></div>
+code and website: <a href="https://phsk04.github.io/ice415-garment-hole-qc/">phsk04.github.io/ice415-garment-hole-qc</a></div>
 <div class="abs"><p><b>Summary.</b> From one photo of a whole new garment, our pipeline decides PASS or FAIL and boxes each hole. It uses
 no learning: a garment mask, a log-domain band-pass done in the Fourier domain, a black top-hat, a threshold, connected
 components and four shape and colour gates. All nine parameters and the decision threshold were chosen on 13 validation
