@@ -58,6 +58,10 @@ h3 { font-family:Arial, sans-serif; font-size:9.6pt; margin:2mm 0 0.6mm; break-a
 p { margin:0 0 1.5mm; text-align:justify; hyphens:auto; }
 .meta { color:#4B5260; font-size:9pt; margin-bottom:2mm; }
 .meta a { color:#2F8F89; text-decoration:none; }
+.tophead { display:grid; grid-template-columns:1fr auto; column-gap:4mm; align-items:start; }
+.qrs { display:flex; gap:2.4mm; margin-top:0.5mm; }
+.qrs a { display:block; width:19mm; text-align:center; font-size:6.4pt; line-height:1.1; color:#4B5260; text-decoration:none; }
+.qrs img { width:19mm; height:19mm; margin-bottom:0.5mm; image-rendering:pixelated; }
 .ph { background:#FFF3D6; color:#9A5B00; padding:0 0.6mm; }
 .abs { background:#F3F4F6; border-left:1mm solid #E8962E; padding:1.8mm 2.6mm; margin:1mm 0 1mm; font-size:9.3pt; }
 .abs p { margin:0; }
@@ -177,11 +181,16 @@ def build(R):
 
     # ---------------- title + abstract ----------------
     h = f'''
+<div class="tophead"><div>
 <h1>Finding Small Holes in New Garments with Classical Image Processing</h1>
 <div class="meta">ICE 415 Introduction to Image Processing · term project report · Team 9 ·
 Phongsagon Sartkeaw (66080502229), Sheewarat Phayakkhanet (66080502255) · <span class="ph">[Department]</span>, KMUTT ·
 code and website: <a href="https://phsk04.github.io/ice415-garment-hole-qc/">phsk04.github.io/ice415-garment-hole-qc</a>
 · live demo: <a href="https://phsk04.github.io/ice415-garment-hole-qc/demo/">…/demo</a></div>
+</div><div class="qrs">
+<a href="https://phsk04.github.io/ice415-garment-hole-qc/"><img src="{fig('qr_site.svg')}" alt="QR code to the project website">website</a>
+<a href="https://get-qr.com/O0G4y5"><img src="{fig('qr_getqr.png')}" alt="QR code get-qr.com/O0G4y5">get-qr.com/O0G4y5</a>
+</div></div>
 <div class="abs"><p><b>Summary.</b> From one photo of a whole new garment, our pipeline decides PASS or FAIL and boxes each hole. It uses
 no learning: a garment mask, a log-domain band-pass done in the Fourier domain, a black top-hat, a threshold, connected
 components and four shape and colour gates. All nine parameters and the decision threshold were chosen on 13 validation
