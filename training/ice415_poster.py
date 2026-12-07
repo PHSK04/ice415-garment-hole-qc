@@ -106,8 +106,9 @@ img { display:block; }
 .fl { display:grid; grid-template-columns:repeat(3, 1fr); gap:4mm; }
 .fl .tile img { aspect-ratio:1/1; object-fit:cover; }
 .ref { font-size:16.5pt; line-height:1.22; }
-.qr { position:absolute; right:33mm; top:10.2mm; width:66mm; height:66mm; border:0.5mm dashed #9AA1AE; background:#fff;
-      display:grid; place-items:center; text-align:center; color:#9AA1AE; font-size:18pt; font-weight:700; }
+.qr { position:absolute; right:30mm; top:8mm; width:70mm; text-align:center; font-family:Arial, sans-serif; font-size:13.5pt;
+      line-height:1.15; color:#1F2430; }
+.qr img { width:62mm; height:62mm; display:block; margin:0 auto 1mm; background:#fff; }
 .eqs { background:#fff; border-left:1.6mm solid #2F8F89; padding:1.6mm 3mm; font-size:20pt; line-height:1.35; }
 .eqs i { font-family:Cambria, 'Times New Roman', serif; }
 .ph-hl { background:#FFF3D6; color:#9A5B00; padding:0 1mm; }
@@ -189,7 +190,7 @@ def make_images(R):
     for stem, kind in FAIL:
         box = ([t for t in R["trace"] if t["stem"] == stem][0]["box"] if kind == "miss"
                else [f for f in R["false_rejects"] if f["stem"] == stem][0]["box"])
-        cases.append(dict(stem=stem, box=box, pad={"IMG_4143_JPG": 3.4, "IMG_4099_JPG": 2.6}.get(stem, 3.6)))
+        cases.append(dict(stem=stem, box=[int(v) for v in box], pad={"IMG_4143_JPG": 3.4, "IMG_4099_JPG": 2.6}.get(stem, 3.6)))
     IR.failure_tiles(cases, p, tau)
     IR.samples([(s, sp) for s, sp, _ in SAMPLES])
     k = 0
@@ -383,8 +384,8 @@ vs first try: FRR {pct(o['FRR'])} vs {pct(d1['FRR'])}, p = {dl['DIP']['FRR']['p'
 [6] B. Efron, R. Tibshirani. <i>An Introduction to the Bootstrap</i>, 1993.</p>
 <p class="ref">[7] G. Jocher et al. Ultralytics YOLOv8 (2023), YOLO11 (2024): baselines only.<br>
 [8] leandro-pinto. stain-hole-garment-bbox v3, Roboflow Universe, CC BY 4.0.<br>
-<b>Image credits:</b> every photo here is from [8]; none taken by the team. Charts: ours. <b>Code:</b> <span class="ph-hl">github.com/[__]</span></p>
-</div>''', extra='<div class="qr"><div>QR<br><span style="font-weight:400;font-style:italic">to the repo</span></div></div>')
+<b>Image credits:</b> every photo here is from [8]; none taken by the team. Charts: ours. <b>Code:</b> github.com/PHSK04/ice415-garment-hole-qc</p>
+</div>''', extra=f'<div class="qr"><img src="{fig("qr_site.svg")}" alt="QR code to the project website"><b>Scan:</b> website, report, code,<br>every test photo</div>')
     return hdr + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8
 
 
